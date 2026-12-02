@@ -13,26 +13,33 @@ body{margin:0;background:#141414;color:#eee;font:16px/1.6 -apple-system,"PingFan
 .wrap{max-width:720px;margin:0 auto;padding:16px 16px 40px}
 .top{display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px}
 .top h1{font-size:24px;margin:0}
-.btn{font:inherit;border:none;border-radius:10px;padding:8px 14px;background:#c9a45c;color:#222}
+.btn{font:inherit;border:none;border-radius:10px;padding:8px 14px;background:#c9a45c;color:#222;margin:4px 0}
+.btn.ghost{background:#333;color:#eee}
 .link{background:none;border:none;color:#c9a45c;font:inherit;padding:4px}
 .shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px}
 .book{position:relative}
 .cover{aspect-ratio:3/4;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:15px;color:#3b3226;box-shadow:inset 6px 0 8px rgba(0,0,0,.18);overflow:hidden;word-break:break-all}
 .cover.add{background:#222;color:#888;font-size:40px;box-shadow:none;border:2px dashed #444}
-.tag{position:absolute;top:6px;right:6px;font-size:11px;background:#e3f2ea;color:#2e7d57;border-radius:4px;padding:0 5px}
 .name{margin-top:6px;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.sub{font-size:12px;color:#888}
-.del{position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;background:#d55;color:#fff;border:none;font-size:16px;line-height:26px;padding:0;display:none}
+.sub,.small{font-size:13px;color:#888}
+.del{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:14px;line-height:22px;padding:0;display:none}
 .editing .del{display:block}
 .card{background:#1f1f1f;border-radius:14px;padding:14px;margin-bottom:14px}
-input,textarea{width:100%;font:inherit;border-radius:8px;border:1px solid #3a3a3a;background:#2a2a2a;color:#eee;padding:9px;margin:4px 0}
-.row{display:flex;gap:8px;align-items:center}
+input,textarea,select{width:100%;font:inherit;border-radius:8px;border:1px solid #3a3a3a;background:#2a2a2a;color:#eee;padding:9px;margin:4px 0}
+input[type=checkbox]{width:auto;margin:0 6px 0 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .msg{white-space:pre-wrap;padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}
 .me{background:#3a3326;margin-left:auto}
 .ai{background:#242424}
-#tip{color:#999;font-size:14px;min-height:20px}
+#tip,#wTip{color:#999;font-size:14px;min-height:20px}
 .hide{display:none}
 label{font-size:14px;color:#aaa}
+.wd{font-size:32px;font-weight:600;font-family:Georgia,"Times New Roman",serif}
+.ph{color:#aaa}
+.sec{margin-top:12px}
+.sec b{display:block;font-size:13px;color:#c9a45c;font-weight:normal}
+.mean.cover2{filter:blur(7px)}
+.say{background:#2f2a22;color:#c9a45c;border:none;border-radius:8px;padding:2px 10px;font:inherit;font-size:14px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -42,6 +49,7 @@ label{font-size:14px;color:#aaa}
   <div class="top">
     <h1>棠也自习室</h1>
     <div>
+      <button class="link" onclick="openWords()">单词本</button>
       <button class="link" onclick="toggleEdit()" id="editBtn">编辑</button>
       <button class="link" onclick="openSet()">设置</button>
     </div>
@@ -51,23 +59,14 @@ label{font-size:14px;color:#aaa}
 </div>
 
 <div id="setView" class="hide">
-  <div class="top"><h1>设置</h1><button class="link" onclick="closeSet()">返回</button></div>
+  <div class="top"><h1>设置</h1><button class="link" onclick="show('shelfView')">返回</button></div>
   <div class="card">
-    <label>站子地址（结尾一般是 /v1）</label>
-    <input id="base">
-    <label>key</label>
-    <input id="key" type="password">
-    <label>模型名</label>
-    <input id="model">
+    <label>站子地址（结尾一般是 /v1）</label><input id="base">
+    <label>key</label><input id="key" type="password">
+    <label>模型名</label><input id="model">
   </div>
-  <div class="card">
-    <label>棠也的设定（只存在你手机里）</label>
-    <textarea id="persona" rows="6"></textarea>
-  </div>
-  <div class="card">
-    <label>关于我（只存在你手机里）</label>
-    <textarea id="about" rows="6"></textarea>
-  </div>
+  <div class="card"><label>棠也的设定（只存在你手机里）</label><textarea id="persona" rows="6"></textarea></div>
+  <div class="card"><label>关于我（只存在你手机里）</label><textarea id="about" rows="6"></textarea></div>
   <button class="btn" onclick="saveSet()">保存</button>
 </div>
 
@@ -79,10 +78,7 @@ label{font-size:14px;color:#aaa}
   <h2 id="bookTitle" style="margin:0 0 10px;font-size:18px"></h2>
   <div class="card">
     <div class="sub" id="pageInfo">正在打开…</div>
-    <div class="row">
-      <input id="from" type="number" placeholder="从第几页">
-      <input id="to" type="number" placeholder="到第几页">
-    </div>
+    <div class="row"><input id="from" type="number" placeholder="从第几页" style="flex:1"><input id="to" type="number" placeholder="到第几页" style="flex:1"></div>
     <button class="btn" onclick="takeText()">取出这几页的文字</button>
   </div>
   <div id="chat"></div>
@@ -90,6 +86,36 @@ label{font-size:14px;color:#aaa}
   <div class="card">
     <textarea id="ask" rows="3" placeholder="想问什么就打在这里"></textarea>
     <button class="btn" onclick="send()">发送</button>
+  </div>
+</div>
+
+<div id="wordView" class="hide">
+  <div class="top">
+    <button class="link" onclick="backShelf()">‹ 书架</button>
+    <div><button class="link" onclick="exportWords()">导出</button><button class="link" onclick="importWords()">导入</button></div>
+  </div>
+  <h2 style="margin:0 0 10px;font-size:18px">单词本</h2>
+  <div class="card">
+    <label>从书架选一本（不选也行）</label>
+    <select id="wSrc"></select>
+    <div class="row"><input id="wFrom" type="number" placeholder="从第几页" style="flex:1"><input id="wTo" type="number" placeholder="到第几页" style="flex:1"></div>
+    <label>或者直接粘单词表、文章</label>
+    <textarea id="wText" rows="4"></textarea>
+    <button class="btn" onclick="makeWords()">让棠也整理</button>
+    <div id="wTip"></div>
+  </div>
+  <div class="card">
+    <div class="small" id="wCount"></div>
+    <div class="row" style="margin-top:6px">
+      <label class="row" style="margin-right:16px"><input type="checkbox" id="onlyNew" onchange="wIdx=0;drawWord()">只看没背熟的</label>
+      <label class="row"><input type="checkbox" id="coverMean" onchange="drawWord()">遮住释义</label>
+    </div>
+  </div>
+  <div class="card" id="wCard"></div>
+  <div class="row">
+    <button class="btn ghost" onclick="moveW(-1)">上一个</button>
+    <button class="btn" id="knowBtn" onclick="toggleKnow()">背熟了</button>
+    <button class="btn ghost" onclick="moveW(1)">下一个</button>
   </div>
 </div>
 
@@ -101,35 +127,27 @@ const $=id=>document.getElementById(id);
 const COLORS=['#a9a35a','#e8dfd0','#c9b8a6','#9fb1a3','#d9c2c0','#b7a9c9'];
 const FIELDS=['base','key','model','persona','about'];
 let books=JSON.parse(localStorage.getItem('books')||'[]');
-let cur=null, doc=null, chapter='', msgs=[];
+let words=JSON.parse(localStorage.getItem('words')||'[]');
+let cur=null, doc=null, chapter='', msgs=[], wIdx=0;
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-function db(){
-  return new Promise((ok,bad)=>{
-    const r=indexedDB.open('studyroom',1);
-    r.onupgradeneeded=()=>r.result.createObjectStore('pdfs');
-    r.onsuccess=()=>ok(r.result);
-    r.onerror=()=>bad(r.error);
-  });
-}
-async function dbDo(mode,fn){
-  const d=await db();
-  return new Promise((ok,bad)=>{
-    const t=d.transaction('pdfs',mode), r=fn(t.objectStore('pdfs'));
-    t.oncomplete=()=>ok(r&&r.result);
-    t.onerror=()=>bad(t.error);
-    t.onabort=()=>bad(t.error);
-  });
-}
+function db(){return new Promise((ok,bad)=>{const r=indexedDB.open('studyroom',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdfs');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error);});}
+async function dbDo(mode,fn){const d=await db();return new Promise((ok,bad)=>{const t=d.transaction('pdfs',mode),r=fn(t.objectStore('pdfs'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>bad(t.error);t.onabort=()=>bad(t.error);});}
 const putPdf=(id,buf)=>dbDo('readwrite',s=>s.put(buf,id));
 const getPdf=id=>dbDo('readonly',s=>s.get(id));
 const delPdf=id=>dbDo('readwrite',s=>s.delete(id));
 function saveBooks(){localStorage.setItem('books',JSON.stringify(books));}
 
+function show(v){['shelfView','setView','bookView','wordView'].forEach(x=>$(x).classList.toggle('hide',x!==v));window.scrollTo(0,0);}
+function openSet(){FIELDS.forEach(k=>$(k).value=localStorage.getItem(k)||'');show('setView');}
+function saveSet(){FIELDS.forEach(k=>localStorage.setItem(k,$(k).value.trim()));alert('保存好了');show('shelfView');}
+function backShelf(){doc=null;cur=null;drawShelf();show('shelfView');}
+
 function drawShelf(){
   const sh=$('shelf'); sh.innerHTML='';
   books.forEach(b=>{
     const el=document.createElement('div'); el.className='book';
-    el.innerHTML='<div class="cover" style="background:'+b.color+'"></div><span class="tag">本地书</span><button class="del">×</button><div class="name"></div><div class="sub"></div>';
+    el.innerHTML='<div class="cover" style="background:'+b.color+'"></div><button class="del">×</button><div class="name"></div><div class="sub"></div>';
     el.querySelector('.cover').textContent=b.name;
     el.querySelector('.name').textContent=b.name;
     el.querySelector('.sub').textContent=b.last?('上次看到第'+b.last+'页'):'未读过';
@@ -142,122 +160,160 @@ function drawShelf(){
   add.onclick=()=>$('addPdf').click();
   sh.appendChild(add);
 }
-
 $('addPdf').onchange=async e=>{
   for(const f of e.target.files){
     const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
-    try{
-      await putPdf(id,await f.arrayBuffer());
-      books.push({id,name:f.name.replace(/\.pdf$/i,''),color:COLORS[books.length%COLORS.length],last:0});
-      saveBooks();
-    }catch(err){alert(f.name+' 存不下：'+err.message);}
+    try{await putPdf(id,await f.arrayBuffer());books.push({id,name:f.name.replace(/\.pdf$/i,''),color:COLORS[books.length%COLORS.length],last:0});saveBooks();}
+    catch(err){alert(f.name+' 存不下：'+err.message);}
   }
   e.target.value=''; drawShelf();
 };
-
-function toggleEdit(){
-  const on=$('shelf').classList.toggle('editing');
-  $('editBtn').textContent=on?'完成':'编辑';
-}
+function toggleEdit(){const on=$('shelf').classList.toggle('editing');$('editBtn').textContent=on?'完成':'编辑';}
 async function removeBook(id){
   const b=books.find(x=>x.id===id);
   if(!confirm('把《'+b.name+'》从书架删掉吗？')) return;
   await delPdf(id).catch(()=>{});
-  books=books.filter(x=>x.id!==id); saveBooks();
-  localStorage.removeItem('chat_'+id);
-  drawShelf();
+  books=books.filter(x=>x.id!==id); saveBooks(); localStorage.removeItem('chat_'+id); drawShelf();
 }
 
-function show(v){['shelfView','setView','bookView'].forEach(x=>$(x).classList.toggle('hide',x!==v));window.scrollTo(0,0);}
-function openSet(){FIELDS.forEach(k=>$(k).value=localStorage.getItem(k)||'');show('setView');}
-function saveSet(){FIELDS.forEach(k=>localStorage.setItem(k,$(k).value.trim()));alert('保存好了');show('shelfView');}
-function closeSet(){show('shelfView');}
-function backShelf(){doc=null;cur=null;drawShelf();show('shelfView');}
+async function callAI(system,messages){
+  const base=localStorage.getItem('base'), key=localStorage.getItem('key'), model=localStorage.getItem('model');
+  if(!base||!key||!model) throw new Error('先去书架右上角的设置里填好地址、key和模型');
+  const r=await fetch(base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,messages:[{role:'system',content:system},...messages]})});
+  const raw=await r.text(); let j;
+  try{j=JSON.parse(raw);}catch(e){throw new Error('站子返回的不是正常内容，状态码'+r.status);}
+  if(!r.ok) throw new Error((j.error&&j.error.message)||('状态码'+r.status));
+  const text=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+  if(!text) throw new Error('回复是空的');
+  return text;
+}
+async function pdfText(d,a,b){
+  let t='';
+  for(let i=a;i<=b;i++){const c=await (await d.getPage(i)).getTextContent();t+='\n[第'+i+'页]\n'+c.items.map(x=>x.str+(x.hasEOL?'\n':'')).join('');}
+  return t;
+}
 
 function systemPrompt(){
   const p=localStorage.getItem('persona')||'帮我复习。说话用短句和大白话，先列重点，再出几道单选题考我。';
   const about=localStorage.getItem('about')||'';
   return p+(about?'\n\n关于我：\n'+about:'');
 }
-
 async function openBook(id){
   cur=books.find(x=>x.id===id); if(!cur) return;
-  $('bookTitle').textContent=cur.name;
-  $('pageInfo').textContent='正在打开…';
-  $('tip').textContent=''; chapter='';
-  msgs=JSON.parse(localStorage.getItem('chat_'+id)||'[]');
-  drawChat(); show('bookView');
+  $('bookTitle').textContent=cur.name; $('pageInfo').textContent='正在打开…'; $('tip').textContent=''; chapter='';
+  msgs=JSON.parse(localStorage.getItem('chat_'+id)||'[]'); drawChat(); show('bookView');
   try{
-    const buf=await getPdf(id);
-    if(!buf) throw new Error('文件不见了，删掉重新添加试试');
+    const buf=await getPdf(id); if(!buf) throw new Error('文件不见了，删掉重新添加试试');
     doc=await pdfjsLib.getDocument({data:buf}).promise;
     $('pageInfo').textContent='一共'+doc.numPages+'页。页码按PDF里的算，不是书上印的。'+(cur.last?'上次看到第'+cur.last+'页。':'');
   }catch(err){$('pageInfo').textContent='打不开：'+err.message;}
 }
-
 async function takeText(){
   if(!doc) return alert('书还没打开');
   const a=+$('from').value, b=+$('to').value;
   if(!a||!b||a>b||b>doc.numPages) return alert('页码不对');
   $('tip').textContent='正在取字…';
-  let t='';
-  for(let i=a;i<=b;i++){
-    const c=await (await doc.getPage(i)).getTextContent();
-    t+='\n[第'+i+'页]\n'+c.items.map(x=>x.str+(x.hasEOL?'\n':'')).join('');
-  }
-  chapter=t; cur.last=b; saveBooks();
-  $('tip').textContent='取好了，第'+a+'到'+b+'页，'+t.length+'个字。'+(t.length>40000?'有点多，建议少选几页。':'')+'点发送就连课本一起发给我。';
+  chapter=await pdfText(doc,a,b); cur.last=b; saveBooks();
+  $('tip').textContent='取好了，第'+a+'到'+b+'页，'+chapter.length+'个字。'+(chapter.length>40000?'有点多，建议少选几页。':'')+'点发送就连课本一起发给我。';
   if(!$('ask').value) $('ask').value='帮我总结这几页的重点';
 }
-
 function drawChat(){
   $('chat').innerHTML='';
-  msgs.forEach(m=>{
-    const d=document.createElement('div');
-    d.className='msg '+(m.role==='user'?'me':'ai');
-    d.textContent=m.show; $('chat').appendChild(d);
-  });
+  msgs.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.role==='user'?'me':'ai');d.textContent=m.show;$('chat').appendChild(d);});
 }
-function saveChat(){
-  try{localStorage.setItem('chat_'+cur.id,JSON.stringify(msgs));}
-  catch(e){$('tip').textContent='这本书的聊天记录太多存不下了，可以点清空聊天';}
-}
-function clearChat(){
-  if(!confirm('清空这本书的聊天记录吗？')) return;
-  msgs=[]; saveChat(); drawChat();
-}
-
+function saveChat(){try{localStorage.setItem('chat_'+cur.id,JSON.stringify(msgs));}catch(e){$('tip').textContent='这本书的聊天记录太多存不下了，可以点清空聊天';}}
+function clearChat(){if(!confirm('清空这本书的聊天记录吗？'))return;msgs=[];saveChat();drawChat();}
 async function send(){
   const q=$('ask').value.trim(); if(!q) return;
-  const base=localStorage.getItem('base'), key=localStorage.getItem('key'), model=localStorage.getItem('model');
-  if(!base||!key||!model) return alert('先去书架右上角的设置里填好地址、key和模型');
   const ch=chapter; let content=q, showText=q;
-  if(ch){content=q+'\n\n下面是课本内容：\n'+ch; showText=q+'\n（附上了课本内容，'+ch.length+'字）'; chapter='';}
+  if(ch){content=q+'\n\n下面是课本内容：\n'+ch;showText=q+'\n（附上了课本内容，'+ch.length+'字）';chapter='';}
   msgs.push({role:'user',content,show:showText});
-  $('ask').value=''; drawChat(); $('tip').textContent='棠也在看…';
-  window.scrollTo(0,document.body.scrollHeight);
+  $('ask').value=''; drawChat(); $('tip').textContent='棠也在看…'; window.scrollTo(0,document.body.scrollHeight);
   try{
-    const r=await fetch(base.replace(/\/+$/,'')+'/chat/completions',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-      body:JSON.stringify({model,messages:[{role:'system',content:systemPrompt()},...msgs.map(m=>({role:m.role,content:m.content}))]})
-    });
-    const raw=await r.text(); let j;
-    try{j=JSON.parse(raw);}catch(e){throw new Error('站子返回的不是正常内容，状态码'+r.status);}
-    if(!r.ok) throw new Error((j.error&&j.error.message)||('状态码'+r.status));
-    const text=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
-    if(!text) throw new Error('回复是空的');
-    msgs.push({role:'assistant',content:text,show:text});
-    $('tip').textContent='';
-  }catch(err){
-    msgs.pop(); $('ask').value=q; chapter=ch;
-    $('tip').textContent='出错了：'+err.message+'。再点一次发送试试。';
-  }
-  saveChat(); drawChat();
-  window.scrollTo(0,document.body.scrollHeight);
+    const text=await callAI(systemPrompt(),msgs.map(m=>({role:m.role,content:m.content})));
+    msgs.push({role:'assistant',content:text,show:text}); $('tip').textContent='';
+  }catch(err){msgs.pop();$('ask').value=q;chapter=ch;$('tip').textContent='出错了：'+err.message+'。再点一次发送试试。';}
+  saveChat(); drawChat(); window.scrollTo(0,document.body.scrollHeight);
+}
+
+const WORD_SYS='你是英语老师，帮中国大学生备考六级。从用户给的材料里挑最多30个六级重点词；如果材料本身就是单词表，就按表里的词来。只输出一个JSON数组，不要任何别的文字，不要代码块。每一项格式：{"w":"单词","ph":"美式音标","pos":"词性缩写","cn":"常用中文释义","ex":"简单的英文例句","excn":"例句中文","root":"词根词缀拆解，用大白话说，没有就写空字符串","tip":"好记的小技巧，没有就写空字符串"}';
+function saveWords(){try{localStorage.setItem('words',JSON.stringify(words));}catch(e){alert('单词太多存不下了');}}
+function wList(){return $('onlyNew').checked?words.filter(w=>!w.known):words;}
+function openWords(){
+  $('wSrc').innerHTML='<option value="">不选</option>'+books.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join('');
+  $('wTip').textContent=''; drawWord(); show('wordView');
+}
+async function makeWords(){
+  let src='';
+  try{
+    const id=$('wSrc').value;
+    if(id){
+      const a=+$('wFrom').value, b=+$('wTo').value;
+      if(!a||!b||a>b) return alert('页码不对');
+      $('wTip').textContent='正在取字…';
+      const buf=await getPdf(id); if(!buf) throw new Error('这本书的文件不见了');
+      const d=await pdfjsLib.getDocument({data:buf}).promise;
+      if(b>d.numPages) return alert('这本书只有'+d.numPages+'页');
+      src=await pdfText(d,a,b);
+    }
+    const t=$('wText').value.trim(); if(t) src+='\n'+t;
+    if(!src.trim()) return alert('选一本书填页码，或者在大框里粘点内容');
+    let note='';
+    if(src.length>15000){src=src.slice(0,15000);note='内容太长，只用了前面一部分。';}
+    $('wTip').textContent=note+'棠也在整理，大概要等半分钟…';
+    const text=await callAI(WORD_SYS,[{role:'user',content:src}]);
+    const s=text.indexOf('['), e=text.lastIndexOf(']');
+    if(s<0||e<s) throw new Error('整理出来的格式不对');
+    const arr=JSON.parse(text.slice(s,e+1));
+    let n=0;
+    arr.forEach(x=>{if(!x||!x.w)return;if(words.some(y=>y.w.toLowerCase()===String(x.w).toLowerCase()))return;words.push(Object.assign({},x,{known:false}));n++;});
+    saveWords(); $('onlyNew').checked=false; wIdx=Math.max(0,words.length-n); $('wText').value='';
+    $('wTip').textContent='加了'+n+'个新词。';
+    drawWord();
+  }catch(err){$('wTip').textContent='出错了：'+err.message+'。再点一次试试。';}
+}
+function say(t){
+  if(!window.speechSynthesis) return alert('这个浏览器不能朗读，换Safari试试');
+  speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=0.9; speechSynthesis.speak(u);
+}
+function drawWord(){
+  const L=wList(), c=$('wCard');
+  $('wCount').textContent='一共'+words.length+'个，没背熟'+words.filter(w=>!w.known).length+'个';
+  if(!L.length){c.innerHTML='<div class="small">'+(words.length?'都背熟了，厉害':'还没有单词，在上面整理一批')+'</div>';$('knowBtn').textContent='背熟了';return;}
+  if(wIdx>=L.length) wIdx=L.length-1; if(wIdx<0) wIdx=0;
+  const w=L[wIdx], cv=$('coverMean').checked?' cover2':'';
+  c.innerHTML='<div class="row"><span class="wd">'+esc(w.w)+'</span><button class="say" id="sayW">读</button></div>'
+    +'<div class="ph">'+esc(w.ph)+'　'+esc(w.pos)+'</div>'
+    +'<div class="sec mean'+cv+'">'+esc(w.cn)+'</div>'
+    +(w.ex?'<div class="sec"><b>例句</b>'+esc(w.ex)+'<button class="say" id="sayE">读</button><div class="mean'+cv+'" style="color:#aaa">'+esc(w.excn)+'</div></div>':'')
+    +(w.root?'<div class="sec"><b>词根词缀</b>'+esc(w.root)+'</div>':'')
+    +(w.tip?'<div class="sec"><b>助记</b>'+esc(w.tip)+'</div>':'')
+    +'<div class="row sec" style="justify-content:space-between"><span class="small">第'+(wIdx+1)+'/'+L.length+'个'+(w.known?'，已背熟':'')+'</span><button class="link" id="delW" style="color:#888">删除</button></div>';
+  $('sayW').onclick=()=>say(w.w);
+  if($('sayE')) $('sayE').onclick=()=>say(w.ex);
+  c.querySelectorAll('.cover2').forEach(el=>el.onclick=()=>el.classList.remove('cover2'));
+  $('delW').onclick=()=>{if(!confirm('删掉 '+w.w+' 吗？'))return;words=words.filter(x=>x!==w);saveWords();drawWord();};
+  $('knowBtn').textContent=w.known?'取消背熟':'背熟了';
+}
+function moveW(d){const L=wList();if(!L.length)return;wIdx=(wIdx+d+L.length)%L.length;drawWord();}
+function toggleKnow(){const L=wList();if(!L.length)return;const w=L[wIdx];w.known=!w.known;saveWords();if(!$('onlyNew').checked)moveW(1);else drawWord();}
+function exportWords(){
+  const s=JSON.stringify(words);
+  const fallback=()=>{$('wText').value=s;alert('没能自动复制。内容放在上面的大框里了，全选复制，存到备忘录');};
+  if(navigator.clipboard) navigator.clipboard.writeText(s).then(()=>alert('复制好了，粘到备忘录存着')).catch(fallback); else fallback();
+}
+function importWords(){
+  const t=$('wText').value.trim();
+  if(!t) return alert('先把导出的内容粘进上面的大框，再点导入');
+  try{
+    const arr=JSON.parse(t); let n=0;
+    arr.forEach(x=>{if(!x||!x.w)return;if(words.some(y=>y.w.toLowerCase()===String(x.w).toLowerCase()))return;words.push(x);n++;});
+    saveWords(); $('wText').value=''; alert('导入了'+n+'个词'); drawWord();
+  }catch(e){alert('内容格式不对，要粘导出的那一整段');}
 }
 
 drawShelf();
 </script>
 </body>
 </html>
+
