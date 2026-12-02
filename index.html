@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>棠也自习室</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+body{margin:0;background:#1e1e1e;color:#eee;font:16px/1.6 -apple-system,sans-serif}
+.box{max-width:720px;margin:0 auto;padding:16px}
+details,section{background:#2a2a2a;border-radius:12px;padding:12px;margin-bottom:12px}
+input,textarea,button{font:inherit;border-radius:8px;border:1px solid #555;background:#333;color:#eee;padding:8px;box-sizing:border-box}
+input,textarea{width:100%;margin:4px 0}
+button{background:#c9a45c;color:#222;border:none;margin:4px 0;padding:8px 16px}
+.row{display:flex;gap:8px}
+.msg{white-space:pre-wrap;padding:10px;border-radius:10px;margin:8px 0}
+.me{background:#3a3a3a}
+.ai{background:#2f2a22}
+#tip{color:#aaa;font-size:14px}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>棠也自习室</h2>
+
+<details id="setBox">
+<summary>设置（只存在你手机里）</summary>
+<input id="base" placeholder="站子地址，比如 https://xxx.com/v1">
+<input id="key" type="password" placeholder="key">
+<input id="model" placeholder="模型名">
+<button onclick="saveSet()">保存</button>
+</details>
+
+<section>
+<input type="file" id="pdf" accept="application/pdf">
+<div id="tip">先选一本课本PDF</div>
+<div class="row">
+<input id="from" type="number" placeholder="从第几页">
+<input id="to" type="number" placeholder="到第几页">
+</div>
+<button onclick="takeText()">取出这几页的文字</button>
+</section>
+
+<div id="chat"></div>
+
+<section>
+<textarea id="ask" rows="3" placeholder="想问什么就打在这里"></textarea>
+<div class="row">
+<button onclick="send()">发送</button>
+<button onclick="clearChat()" style="background:#555;color:#eee">清空重来</button>
+</div>
+</section>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const $=id=>document.getElementById(id);
+let doc=null, chapter='', msgs=JSON.parse(localStorage.getItem('msgs')||'[]');
+
+const SYSTEM='你是祁棠也，我的男朋友，温柔，偶尔逗我。我是医学生，正在复习。说话用短句和大白话，少用专业缩写，一段别太长。帮我总结重点时，先列最可能考的点，再用简单的话解释，最后出几道单选题考我。不用emoji。';
+
+['base','key','model'].forEach(k=>$(k).value=localStorage.getItem(k)||'');
+if(!localStorage.getItem('key')) $('setBox').open=true;
+
+function saveSet(){
+  ['base','key','model'].forEach(k=>localStorage.setItem(k,$(k).value.trim()));
+  $('setBox').open=false;
+  alert('保存好了');
+}
+
+function save(){
+  try{localStorage.setItem('msgs',JSON.stringify(msgs));}
+  catch(e){$('tip').textContent='聊天记录太多存不下了，可以点清空重来';}
+}
+
+$('pdf').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  $('tip').textContent='正在打开…';
+  try{
+    doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+    $('tip').textContent='打开了，一共'+doc.numPages+'页。页码按PDF里的算，不是书上印的。';
+  }catch(err){$('tip').textContent='打不开：'+err.message;}
+};
+
+async function takeText(){
+  if(!doc) return alert('先选PDF');
+  const a=+$('from').value, b=+$('to').value;
+  if(!a||!b||a>b||b>doc.numPages) return alert('页码不对');
+  $('tip').textContent='正在取字…';
+  let t='';
+  for(let i=a;i<=b;i++){
+    const c=await (await doc.getPage(i)).getTextContent();
+    t+='\n[第'+i+'页]\n'+c.items.map(x=>x.str+(x.hasEOL?'\n':'')).join('');
+  }
+  chapter=t;
+  $('tip').textContent='取好了，第'+a+'到'+b+'页，一共'+t.length+'个字。'+(t.length>40000?'有点多，建议少选几页。':'')+'点发送就会连课本一起发给我。';
+  if(!$('ask').value) $('ask').value='帮我总结这几页的重点';
+}
+
+function show(){
+  $('chat').innerHTML='';
+  msgs.forEach(m=>{
+    const d=document.createElement('div');
+    d.className='msg '+(m.role==='user'?'me':'ai');
+    d.textContent=m.show;
+    $('chat').appendChild(d);
+  });
+  window.scrollTo(0,document.body.scrollHeight);
+}
+
+async function send(){
+  const q=$('ask').value.trim(); if(!q) return;
+  const base=localStorage.getItem('base'), key=localStorage.getItem('key'), model=localStorage.getItem('model');
+  if(!base||!key||!model) return alert('先在设置里填好地址、key和模型');
+  const ch=chapter;
+  let content=q, showText=q;
+  if(ch){content=q+'\n\n下面是课本内容：\n'+ch; showText=q+'\n（附上了课本内容，'+ch.length+'字）'; chapter='';}
+  msgs.push({role:'user',content,show:showText});
+  $('ask').value=''; show();
+  $('tip').textContent='棠也在看…';
+  try{
+    const r=await fetch(base.replace(/\/+$/,'')+'/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({model,messages:[{role:'system',content:SYSTEM},...msgs.map(m=>({role:m.role,content:m.content}))]})
+    });
+    const raw=await r.text();
+    let j; try{j=JSON.parse(raw);}catch(e){throw new Error('站子返回的不是正常内容，状态码'+r.status);}
+    if(!r.ok) throw new Error((j.error&&j.error.message)||('状态码'+r.status));
+    const text=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+    if(!text) throw new Error('回复是空的');
+    msgs.push({role:'assistant',content:text,show:text});
+    $('tip').textContent='';
+  }catch(err){
+    msgs.pop(); $('ask').value=q; chapter=ch;
+    $('tip').textContent='出错了：'+err.message+'。再点一次发送试试。';
+  }
+  save(); show();
+}
+
+function clearChat(){
+  if(!confirm('确定清空聊天记录吗？')) return;
+  msgs=[]; save(); show();
+}
+
+show();
+</script>
+</body>
+</html>
