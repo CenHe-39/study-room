@@ -10,7 +10,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#141414;color:#eee;font:16px/1.6 -apple-system,"PingFang SC",sans-serif}
-.wrap{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 90px}
 .top{display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px}
 .top h1{font-size:24px;margin:0}
 .btn{font:inherit;border:none;border-radius:10px;padding:8px 14px;background:#c9a45c;color:#222;margin:4px 0}
@@ -28,18 +28,26 @@ body{margin:0;background:#141414;color:#eee;font:16px/1.6 -apple-system,"PingFan
 input,textarea,select{width:100%;font:inherit;border-radius:8px;border:1px solid #3a3a3a;background:#2a2a2a;color:#eee;padding:9px;margin:4px 0}
 input[type=checkbox]{width:auto;margin:0 6px 0 0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label.row{margin-right:10px;gap:0}
 .msg{white-space:pre-wrap;padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}
 .me{background:#3a3326;margin-left:auto}
 .ai{background:#242424}
 #tip,#wTip{color:#999;font-size:14px;min-height:20px}
 .hide{display:none}
 label{font-size:14px;color:#aaa}
-.wd{font-size:32px;font-weight:600;font-family:Georgia,"Times New Roman",serif}
-.ph{color:#aaa}
-.sec{margin-top:12px}
-.sec b{display:block;font-size:13px;color:#c9a45c;font-weight:normal}
-.mean.cover2{filter:blur(7px)}
-.say{background:#2f2a22;color:#c9a45c;border:none;border-radius:8px;padding:2px 10px;font:inherit;font-size:14px;margin-left:6px}
+.wd{font:600 40px/1.2 Georgia,"Times New Roman",serif;text-align:center;margin-top:10px;word-break:break-word}
+.phr{display:flex;justify-content:center;align-items:center;gap:8px;color:#bbb;margin:6px 0 10px}
+.spk{background:none;border:none;color:#9bc26b;padding:2px;vertical-align:middle}
+.pos{display:inline-block;background:#ddd;color:#111;border-radius:6px;padding:0 8px;font-weight:600;font-style:italic;font-size:14px}
+.mean{font-size:18px;margin:10px 0 16px;text-align:center}
+.blur{filter:blur(7px)}
+.tabs{display:flex;gap:20px;border-bottom:1px solid #2a2a2a;margin-bottom:12px}
+.tabs button{background:none;border:none;color:#5d7a3e;font:inherit;padding:6px 0}
+.tabs button.on{color:#9bc26b;border-bottom:2px solid #9bc26b}
+.exen{font-size:17px}
+.excn{color:#aaa;margin-top:4px}
+#selSay{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border:none;border-radius:20px;padding:10px 20px;background:#c9a45c;color:#222;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#333;color:#eee;padding:6px 12px;border-radius:8px;font-size:14px;z-index:9;max-width:90%}
 </style>
 </head>
 <body>
@@ -64,6 +72,11 @@ label{font-size:14px;color:#aaa}
     <label>站子地址（结尾一般是 /v1）</label><input id="base">
     <label>key</label><input id="key" type="password">
     <label>模型名</label><input id="model">
+  </div>
+  <div class="card">
+    <label>ElevenLabs key（只存在你手机里）</label><input id="elKey" type="password">
+    <label>音色ID</label><input id="elVoice">
+    <label>声音模型（空着就是 eleven_v4）</label><input id="elModel">
   </div>
   <div class="card"><label>棠也的设定（只存在你手机里）</label><textarea id="persona" rows="6"></textarea></div>
   <div class="card"><label>关于我（只存在你手机里）</label><textarea id="about" rows="6"></textarea></div>
@@ -96,23 +109,38 @@ label{font-size:14px;color:#aaa}
   </div>
   <h2 style="margin:0 0 10px;font-size:18px">单词本</h2>
   <div class="card">
+    <div class="small" id="wStats"></div>
+    <button class="btn" onclick="openCards('')">开始背</button>
+  </div>
+  <div class="card">
     <label>从书架选一本（不选也行）</label>
     <select id="wSrc"></select>
     <div class="row"><input id="wFrom" type="number" placeholder="从第几页" style="flex:1"><input id="wTo" type="number" placeholder="到第几页" style="flex:1"></div>
+    <label>单元名，比如 Unit 3、第5天（以后能挑着背）</label>
+    <input id="wUnit">
     <label>或者直接粘单词表、文章</label>
     <textarea id="wText" rows="4"></textarea>
-    <button class="btn" onclick="makeWords()">让棠也整理</button>
+    <div class="row">
+      <button class="btn" onclick="makeWords()">让棠也整理</button>
+      <button class="btn ghost hide" id="stopBtn" onclick="stopWords()">停下</button>
+    </div>
     <div id="wTip"></div>
   </div>
-  <div class="card">
-    <div class="small" id="wCount"></div>
-    <div class="row" style="margin-top:6px">
-      <label class="row" style="margin-right:16px"><input type="checkbox" id="onlyNew" onchange="wIdx=0;drawWord()">只看没背熟的</label>
-      <label class="row"><input type="checkbox" id="coverMean" onchange="drawWord()">遮住释义</label>
-    </div>
+</div>
+
+<div id="cardView" class="hide">
+  <div class="top">
+    <button class="link" onclick="openWords()">‹ 单词本</button>
+    <select id="cUnit" onchange="wIdx=0;drawWord()" style="width:auto;max-width:55%"></select>
+  </div>
+  <div class="small" id="cCount"></div>
+  <div class="row" style="margin:6px 0 8px">
+    <label class="row"><input type="checkbox" id="onlyNew" onchange="wIdx=0;drawWord()">只看没背熟的</label>
+    <label class="row"><input type="checkbox" id="coverMean" onchange="drawWord()">遮住释义</label>
+    <label class="row"><input type="checkbox" id="useEL" onchange="localStorage.setItem('useEL',this.checked?'1':'0')">用棠也的声音</label>
   </div>
   <div class="card" id="wCard"></div>
-  <div class="row">
+  <div class="row" style="justify-content:space-between">
     <button class="btn ghost" onclick="moveW(-1)">上一个</button>
     <button class="btn" id="knowBtn" onclick="toggleKnow()">背熟了</button>
     <button class="btn ghost" onclick="moveW(1)">下一个</button>
@@ -120,25 +148,41 @@ label{font-size:14px;color:#aaa}
 </div>
 
 </div>
+<div id="toast" class="hide"></div>
+<button id="selSay" class="hide">让棠也念</button>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $=id=>document.getElementById(id);
 const COLORS=['#a9a35a','#e8dfd0','#c9b8a6','#9fb1a3','#d9c2c0','#b7a9c9'];
-const FIELDS=['base','key','model','persona','about'];
+const FIELDS=['base','key','model','persona','about','elKey','elVoice','elModel'];
 let books=JSON.parse(localStorage.getItem('books')||'[]');
 let words=JSON.parse(localStorage.getItem('words')||'[]');
-let cur=null, doc=null, chapter='', msgs=[], wIdx=0;
+let cur=null,doc=null,chapter='',msgs=[],wIdx=0,tab='ex',busy=false,stopFlag=false,selText='';
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SPK='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a3 3 0 0 1 0 6"/><path d="M18.5 6.5a7 7 0 0 1 0 11"/></svg>';
 
-function db(){return new Promise((ok,bad)=>{const r=indexedDB.open('studyroom',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdfs');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error);});}
-async function dbDo(mode,fn){const d=await db();return new Promise((ok,bad)=>{const t=d.transaction('pdfs',mode),r=fn(t.objectStore('pdfs'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>bad(t.error);t.onabort=()=>bad(t.error);});}
-const putPdf=(id,buf)=>dbDo('readwrite',s=>s.put(buf,id));
-const getPdf=id=>dbDo('readonly',s=>s.get(id));
-const delPdf=id=>dbDo('readwrite',s=>s.delete(id));
+let _db=null;
+function db(){
+  if(_db) return Promise.resolve(_db);
+  return new Promise((ok,bad)=>{
+    const r=indexedDB.open('studyroom',2);
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('pdfs'))d.createObjectStore('pdfs');if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio');};
+    r.onsuccess=()=>{_db=r.result;ok(_db);};
+    r.onerror=()=>bad(r.error);
+  });
+}
+async function dbDo(store,mode,fn){
+  const d=await db();
+  return new Promise((ok,bad)=>{const t=d.transaction(store,mode),r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>bad(t.error);t.onabort=()=>bad(t.error);});
+}
+const putPdf=(id,buf)=>dbDo('pdfs','readwrite',s=>s.put(buf,id));
+const getPdf=id=>dbDo('pdfs','readonly',s=>s.get(id));
+const delPdf=id=>dbDo('pdfs','readwrite',s=>s.delete(id));
 function saveBooks(){localStorage.setItem('books',JSON.stringify(books));}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.toggle('hide',!t);}
 
-function show(v){['shelfView','setView','bookView','wordView'].forEach(x=>$(x).classList.toggle('hide',x!==v));window.scrollTo(0,0);}
+function show(v){['shelfView','setView','bookView','wordView','cardView'].forEach(x=>$(x).classList.toggle('hide',x!==v));window.scrollTo(0,0);}
 function openSet(){FIELDS.forEach(k=>$(k).value=localStorage.getItem(k)||'');show('setView');}
 function saveSet(){FIELDS.forEach(k=>localStorage.setItem(k,$(k).value.trim()));alert('保存好了');show('shelfView');}
 function backShelf(){doc=null;cur=null;drawShelf();show('shelfView');}
@@ -177,7 +221,7 @@ async function removeBook(id){
 }
 
 async function callAI(system,messages){
-  const base=localStorage.getItem('base'), key=localStorage.getItem('key'), model=localStorage.getItem('model');
+  const base=localStorage.getItem('base'),key=localStorage.getItem('key'),model=localStorage.getItem('model');
   if(!base||!key||!model) throw new Error('先去书架右上角的设置里填好地址、key和模型');
   const r=await fetch(base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,messages:[{role:'system',content:system},...messages]})});
   const raw=await r.text(); let j;
@@ -210,7 +254,7 @@ async function openBook(id){
 }
 async function takeText(){
   if(!doc) return alert('书还没打开');
-  const a=+$('from').value, b=+$('to').value;
+  const a=+$('from').value,b=+$('to').value;
   if(!a||!b||a>b||b>doc.numPages) return alert('页码不对');
   $('tip').textContent='正在取字…';
   chapter=await pdfText(doc,a,b); cur.last=b; saveBooks();
@@ -225,7 +269,7 @@ function saveChat(){try{localStorage.setItem('chat_'+cur.id,JSON.stringify(msgs)
 function clearChat(){if(!confirm('清空这本书的聊天记录吗？'))return;msgs=[];saveChat();drawChat();}
 async function send(){
   const q=$('ask').value.trim(); if(!q) return;
-  const ch=chapter; let content=q, showText=q;
+  const ch=chapter; let content=q,showText=q;
   if(ch){content=q+'\n\n下面是课本内容：\n'+ch;showText=q+'\n（附上了课本内容，'+ch.length+'字）';chapter='';}
   msgs.push({role:'user',content,show:showText});
   $('ask').value=''; drawChat(); $('tip').textContent='棠也在看…'; window.scrollTo(0,document.body.scrollHeight);
@@ -236,19 +280,79 @@ async function send(){
   saveChat(); drawChat(); window.scrollTo(0,document.body.scrollHeight);
 }
 
-const WORD_SYS='你是英语老师，帮中国大学生备考六级。从用户给的材料里挑最多30个六级重点词；如果材料本身就是单词表，就按表里的词来。只输出一个JSON数组，不要任何别的文字，不要代码块。每一项格式：{"w":"单词","ph":"美式音标","pos":"词性缩写","cn":"常用中文释义","ex":"简单的英文例句","excn":"例句中文","root":"词根词缀拆解，用大白话说，没有就写空字符串","tip":"好记的小技巧，没有就写空字符串"}';
+const player=new Audio();
+let SILENT='';
+function silent(){
+  if(SILENT) return SILENT;
+  const b=new ArrayBuffer(46),v=new DataView(b);
+  const s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  s(0,'RIFF');v.setUint32(4,38,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);s(36,'data');v.setUint32(40,2,true);v.setUint8(44,128);v.setUint8(45,128);
+  SILENT=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+  return SILENT;
+}
+function sysSay(t){
+  if(!window.speechSynthesis) return alert('这个浏览器不能朗读，换Safari试试');
+  speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t);
+  u.lang=/[\u4e00-\u9fa5]/.test(t)?'zh-CN':'en-US'; u.rate=0.9; speechSynthesis.speak(u);
+}
+async function speak(t){
+  t=String(t||'').trim(); if(!t) return;
+  if(localStorage.getItem('useEL')!=='1') return sysSay(t);
+  const k=localStorage.getItem('elKey'),v=localStorage.getItem('elVoice'),m=localStorage.getItem('elModel')||'eleven_v4';
+  if(!k||!v) return alert('先去设置里填ElevenLabs的key和音色ID');
+  if(t.length>300&&!confirm('这段有'+t.length+'个字，念一次大约扣'+t.length+'积分，确定吗？')) return;
+  player.src=silent(); player.play().catch(()=>{});
+  const ck=m+'|'+v+'|'+t;
+  try{
+    let buf=await dbDo('audio','readonly',s=>s.get(ck));
+    if(!buf){
+      toast('棠也在念…');
+      const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(v)+'?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':k,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text:t,model_id:m})});
+      if(!r.ok){
+        let msg='状态码'+r.status;
+        try{const j=await r.json();if(j.detail)msg=j.detail.message||j.detail.status||JSON.stringify(j.detail);}catch(e){}
+        throw new Error(msg);
+      }
+      buf=await r.arrayBuffer();
+      dbDo('audio','readwrite',s=>s.put(buf,ck)).catch(()=>{});
+    }
+    player.src=URL.createObjectURL(new Blob([buf],{type:'audio/mpeg'}));
+    await player.play(); toast('');
+  }catch(err){toast('念不了：'+err.message+'。可以先关掉"用棠也的声音"，用手机发音');setTimeout(()=>toast(''),6000);}
+}
+document.addEventListener('selectionchange',()=>{
+  const s=String(window.getSelection()||'').trim();
+  if(s){selText=s;$('selSay').classList.remove('hide');}
+  else setTimeout(()=>{if(!String(window.getSelection()||'').trim())$('selSay').classList.add('hide');},400);
+});
+$('selSay').addEventListener('pointerdown',e=>e.preventDefault());
+$('selSay').addEventListener('mousedown',e=>e.preventDefault());
+$('selSay').onclick=()=>speak(selText);
+
+const WORD_SYS='你是英语老师，帮中国大学生备考六级。用户给的材料如果是单词表，就把里面每个词都整理出来；如果是文章，挑六级重点词，最多30个。只输出一个JSON数组，不要任何别的文字，不要代码块。每一项格式：{"w":"单词","ph":"美式音标","pos":"词性缩写","cn":"常用中文释义","ex":"简单的英文例句","excn":"例句中文","root":"词根词缀拆解，用大白话说，没有就写空字符串","tip":"好记的小技巧，没有就写空字符串"}';
 function saveWords(){try{localStorage.setItem('words',JSON.stringify(words));}catch(e){alert('单词太多存不下了');}}
-function wList(){return $('onlyNew').checked?words.filter(w=>!w.known):words;}
+function units(){return [...new Set(words.map(w=>w.u||'未分组'))];}
 function openWords(){
   $('wSrc').innerHTML='<option value="">不选</option>'+books.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join('');
-  $('wTip').textContent=''; drawWord(); show('wordView');
+  $('wStats').textContent='一共'+words.length+'个词，没背熟'+words.filter(w=>!w.known).length+'个';
+  if(!busy) $('wTip').textContent='';
+  show('wordView');
 }
+function split(t,size){
+  const lines=t.split('\n'),out=[]; let c='';
+  for(const l of lines){if(c.length+l.length>size&&c.trim()){out.push(c);c='';}c+=l+'\n';}
+  if(c.trim()) out.push(c);
+  return out;
+}
+function stopWords(){stopFlag=true;$('wTip').textContent='这一批整理完就停';}
 async function makeWords(){
-  let src='';
+  if(busy) return;
   try{
+    let src='';
     const id=$('wSrc').value;
     if(id){
-      const a=+$('wFrom').value, b=+$('wTo').value;
+      const a=+$('wFrom').value,b=+$('wTo').value;
       if(!a||!b||a>b) return alert('页码不对');
       $('wTip').textContent='正在取字…';
       const buf=await getPdf(id); if(!buf) throw new Error('这本书的文件不见了');
@@ -258,40 +362,68 @@ async function makeWords(){
     }
     const t=$('wText').value.trim(); if(t) src+='\n'+t;
     if(!src.trim()) return alert('选一本书填页码，或者在大框里粘点内容');
-    let note='';
-    if(src.length>15000){src=src.slice(0,15000);note='内容太长，只用了前面一部分。';}
-    $('wTip').textContent=note+'棠也在整理，大概要等半分钟…';
-    const text=await callAI(WORD_SYS,[{role:'user',content:src}]);
-    const s=text.indexOf('['), e=text.lastIndexOf(']');
-    if(s<0||e<s) throw new Error('整理出来的格式不对');
-    const arr=JSON.parse(text.slice(s,e+1));
-    let n=0;
-    arr.forEach(x=>{if(!x||!x.w)return;if(words.some(y=>y.w.toLowerCase()===String(x.w).toLowerCase()))return;words.push(Object.assign({},x,{known:false}));n++;});
-    saveWords(); $('onlyNew').checked=false; wIdx=Math.max(0,words.length-n); $('wText').value='';
-    $('wTip').textContent='加了'+n+'个新词。';
-    drawWord();
-  }catch(err){$('wTip').textContent='出错了：'+err.message+'。再点一次试试。';}
+    const parts=split(src,2500);
+    if(!confirm('要分'+parts.length+'批整理，每批扣一次钱，确定吗？')){$('wTip').textContent='';return;}
+    const unit=$('wUnit').value.trim()||'未分组';
+    busy=true; stopFlag=false; $('stopBtn').classList.remove('hide');
+    let n=0,bad=false;
+    for(let i=0;i<parts.length;i++){
+      if(stopFlag) break;
+      $('wTip').textContent='第'+(i+1)+'/'+parts.length+'批，棠也在整理…已经加了'+n+'个';
+      try{
+        const text=await callAI(WORD_SYS,[{role:'user',content:parts[i]}]);
+        const s=text.indexOf('['),e=text.lastIndexOf(']');
+        if(s<0||e<s) throw new Error('整理出来的格式不对');
+        JSON.parse(text.slice(s,e+1)).forEach(x=>{
+          if(!x||!x.w) return;
+          if(words.some(y=>y.w.toLowerCase()===String(x.w).toLowerCase())) return;
+          words.push(Object.assign({},x,{u:unit,known:false})); n++;
+        });
+        saveWords();
+      }catch(err){
+        bad=true;
+        $('wTip').textContent='第'+(i+1)+'批出错了：'+err.message+'。前面整理好的'+n+'个已经存下了。';
+        break;
+      }
+    }
+    if(!bad){
+      $('wText').value='';
+      if(n){toast('加了'+n+'个新词');setTimeout(()=>toast(''),3000);openCards(unit);}
+      else $('wTip').textContent='没有新词，可能都已经在单词本里了';
+    }
+  }catch(err){$('wTip').textContent='出错了：'+err.message;}
+  finally{busy=false;$('stopBtn').classList.add('hide');}
 }
-function say(t){
-  if(!window.speechSynthesis) return alert('这个浏览器不能朗读，换Safari试试');
-  speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=0.9; speechSynthesis.speak(u);
+function openCards(unit){
+  $('cUnit').innerHTML='<option value="">全部</option>'+units().map(u=>'<option>'+esc(u)+'</option>').join('');
+  $('cUnit').value=unit||'';
+  $('useEL').checked=localStorage.getItem('useEL')==='1';
+  wIdx=0; show('cardView'); drawWord();
 }
+function pool(){const u=$('cUnit').value;return u?words.filter(w=>(w.u||'未分组')===u):words;}
+function wList(){return pool().filter(w=>!$('onlyNew').checked||!w.known);}
 function drawWord(){
-  const L=wList(), c=$('wCard');
-  $('wCount').textContent='一共'+words.length+'个，没背熟'+words.filter(w=>!w.known).length+'个';
-  if(!L.length){c.innerHTML='<div class="small">'+(words.length?'都背熟了，厉害':'还没有单词，在上面整理一批')+'</div>';$('knowBtn').textContent='背熟了';return;}
+  const P=pool(),L=wList(),c=$('wCard');
+  $('cCount').textContent='这一组'+P.length+'个，没背熟'+P.filter(w=>!w.known).length+'个';
+  if(!L.length){c.innerHTML='<div class="small" style="text-align:center;padding:40px 0">'+(P.length?'都背熟了，厉害':'还没有单词')+'</div>';$('knowBtn').textContent='背熟了';return;}
   if(wIdx>=L.length) wIdx=L.length-1; if(wIdx<0) wIdx=0;
-  const w=L[wIdx], cv=$('coverMean').checked?' cover2':'';
-  c.innerHTML='<div class="row"><span class="wd">'+esc(w.w)+'</span><button class="say" id="sayW">读</button></div>'
-    +'<div class="ph">'+esc(w.ph)+'　'+esc(w.pos)+'</div>'
-    +'<div class="sec mean'+cv+'">'+esc(w.cn)+'</div>'
-    +(w.ex?'<div class="sec"><b>例句</b>'+esc(w.ex)+'<button class="say" id="sayE">读</button><div class="mean'+cv+'" style="color:#aaa">'+esc(w.excn)+'</div></div>':'')
-    +(w.root?'<div class="sec"><b>词根词缀</b>'+esc(w.root)+'</div>':'')
-    +(w.tip?'<div class="sec"><b>助记</b>'+esc(w.tip)+'</div>':'')
-    +'<div class="row sec" style="justify-content:space-between"><span class="small">第'+(wIdx+1)+'/'+L.length+'个'+(w.known?'，已背熟':'')+'</span><button class="link" id="delW" style="color:#888">删除</button></div>';
-  $('sayW').onclick=()=>say(w.w);
-  if($('sayE')) $('sayE').onclick=()=>say(w.ex);
-  c.querySelectorAll('.cover2').forEach(el=>el.onclick=()=>el.classList.remove('cover2'));
+  const w=L[wIdx],bl=$('coverMean').checked?' blur':'';
+  const re=new RegExp('('+String(w.w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
+  let body='';
+  if(tab==='ex') body=w.ex?'<div class="exen">'+esc(w.ex).replace(re,'<b>$1</b>')+' <button class="spk" id="sayE">'+SPK+'</button></div><div class="excn'+bl+'">'+esc(w.excn)+'</div>':'<div class="small">没有例句</div>';
+  if(tab==='tip') body=w.tip?'<div>'+esc(w.tip)+'</div>':'<div class="small">没有助记</div>';
+  if(tab==='root') body=w.root?'<div>'+esc(w.root)+'</div>':'<div class="small">没有词根词缀</div>';
+  c.innerHTML='<div class="wd">'+esc(w.w)+'</div>'
+    +'<div class="phr"><span>'+esc(w.ph)+'</span><button class="spk" id="sayW">'+SPK+'</button></div>'
+    +(w.pos?'<div style="text-align:center"><span class="pos">'+esc(w.pos)+'</span></div>':'')
+    +'<div class="mean'+bl+'">'+esc(w.cn)+'</div>'
+    +'<div class="tabs"><button data-k="ex">例句</button><button data-k="tip">助记</button><button data-k="root">词根词缀</button></div>'
+    +'<div>'+body+'</div>'
+    +'<div class="row" style="justify-content:space-between;margin-top:18px"><span class="small">第'+(wIdx+1)+'/'+L.length+'个'+(w.u?' · '+esc(w.u):'')+(w.known?' · 已背熟':'')+'</span><button class="link" id="delW" style="color:#888">删除</button></div>';
+  $('sayW').onclick=()=>speak(w.w);
+  if($('sayE')) $('sayE').onclick=()=>speak(w.ex);
+  c.querySelectorAll('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.k===tab);b.onclick=()=>{tab=b.dataset.k;drawWord();};});
+  c.querySelectorAll('.blur').forEach(el=>el.onclick=()=>el.classList.remove('blur'));
   $('delW').onclick=()=>{if(!confirm('删掉 '+w.w+' 吗？'))return;words=words.filter(x=>x!==w);saveWords();drawWord();};
   $('knowBtn').textContent=w.known?'取消背熟':'背熟了';
 }
@@ -299,16 +431,16 @@ function moveW(d){const L=wList();if(!L.length)return;wIdx=(wIdx+d+L.length)%L.l
 function toggleKnow(){const L=wList();if(!L.length)return;const w=L[wIdx];w.known=!w.known;saveWords();if(!$('onlyNew').checked)moveW(1);else drawWord();}
 function exportWords(){
   const s=JSON.stringify(words);
-  const fallback=()=>{$('wText').value=s;alert('没能自动复制。内容放在上面的大框里了，全选复制，存到备忘录');};
+  const fallback=()=>{$('wText').value=s;alert('没能自动复制。内容放在下面的大框里了，全选复制，存到备忘录');};
   if(navigator.clipboard) navigator.clipboard.writeText(s).then(()=>alert('复制好了，粘到备忘录存着')).catch(fallback); else fallback();
 }
 function importWords(){
   const t=$('wText').value.trim();
-  if(!t) return alert('先把导出的内容粘进上面的大框，再点导入');
+  if(!t) return alert('先把导出的内容粘进下面的大框，再点导入');
   try{
     const arr=JSON.parse(t); let n=0;
     arr.forEach(x=>{if(!x||!x.w)return;if(words.some(y=>y.w.toLowerCase()===String(x.w).toLowerCase()))return;words.push(x);n++;});
-    saveWords(); $('wText').value=''; alert('导入了'+n+'个词'); drawWord();
+    saveWords(); $('wText').value=''; alert('导入了'+n+'个词'); openWords();
   }catch(e){alert('内容格式不对，要粘导出的那一整段');}
 }
 
@@ -316,4 +448,3 @@ drawShelf();
 </script>
 </body>
 </html>
-
