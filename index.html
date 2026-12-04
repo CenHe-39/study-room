@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>棠也自习室</title>
+<title>Thane自习室</title>
 <link rel="apple-touch-icon" href="icon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
@@ -54,7 +54,11 @@ label{font-size:14px;color:#aaa}
 .exen{font-size:17px}
 .excn{color:#aaa;margin-top:4px}
 #selSay{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border:none;border-radius:20px;padding:10px 20px;background:var(--btn);color:#222;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-#toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#333;color:#eee;padding:6px 12px;border-radius:8px;font-size:14px;z-index:9;max-width:90%}
+#toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#333;color:#eee;padding:6px 12px;border-radius:8px;font-size:14px;z-index:30;max-width:90%}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.mask.hide{display:none}
+.sheet{background:var(--card);width:100%;max-width:720px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.chip{font:inherit;font-size:14px;border:1px solid #444;background:#2a2a2a;color:var(--text);border-radius:16px;padding:6px 12px;margin:2px 0}
 </style>
 </head>
 <body>
@@ -63,7 +67,7 @@ label{font-size:14px;color:#aaa}
 
 <div id="shelfView">
   <div class="top">
-    <h1><span class="nm">棠也</span>自习室</h1>
+    <h1>Thane自习室</h1>
     <div>
       <button class="link" onclick="openWords()">单词本</button>
       <button class="link" onclick="toggleEdit()" id="editBtn">编辑</button>
@@ -88,11 +92,11 @@ label{font-size:14px;color:#aaa}
     <label>声音模型（空着就是 eleven_v4）</label><input id="elModel">
   </div>
   <div class="card">
-    <label>名字（空着就是棠也）</label><input id="aiName">
+    <label>名字（空着就是学习搭子）</label><input id="aiName">
     <label>角色设定</label><textarea id="persona" rows="5"></textarea>
   </div>
   <div class="card"><label>关于用户</label><textarea id="about" rows="4"></textarea></div>
-  <div class="card"><label>复习方式（比如：先把知识点讲明白，再出题）</label><textarea id="study" rows="3"></textarea></div>
+  <div class="card"><label>默认复习方式（新书取完文字弹框时自动填上）</label><textarea id="study" rows="3"></textarea></div>
   <button class="btn" onclick="saveSet()">保存</button>
   <div class="card" style="margin-top:14px">
     <label>装修（改了马上生效，不用点保存）</label>
@@ -149,7 +153,7 @@ label{font-size:14px;color:#aaa}
     <label>或者直接粘单词表、文章</label>
     <textarea id="wText" rows="4"></textarea>
     <div class="row">
-      <button class="btn" onclick="makeWords()">让<span class="nm">棠也</span>整理</button>
+      <button class="btn" onclick="makeWords()">让<span class="nm">学习搭子</span>整理</button>
       <button class="btn ghost hide" id="stopBtn" onclick="stopWords()">停下</button>
     </div>
     <div id="wTip"></div>
@@ -165,7 +169,7 @@ label{font-size:14px;color:#aaa}
   <div class="row" style="margin:6px 0 8px">
     <label class="row"><input type="checkbox" id="onlyNew" onchange="wIdx=0;drawWord()">只看没背熟的</label>
     <label class="row"><input type="checkbox" id="coverMean" onchange="drawWord()">遮住释义</label>
-    <label class="row"><input type="checkbox" id="useEL" onchange="localStorage.setItem('useEL',this.checked?'1':'0')">用<span class="nm">棠也</span>的声音</label>
+    <label class="row"><input type="checkbox" id="useEL" onchange="localStorage.setItem('useEL',this.checked?'1':'0')">用<span class="nm">学习搭子</span>的声音</label>
   </div>
   <div class="card" id="wCard"></div>
   <div class="row" style="justify-content:space-between">
@@ -176,21 +180,35 @@ label{font-size:14px;color:#aaa}
 </div>
 
 </div>
+
+<div id="reqMask" class="mask hide">
+  <div class="sheet">
+    <div style="font-weight:600;margin-bottom:6px">这次想怎么复习？</div>
+    <div class="row" id="reqQuick"></div>
+    <textarea id="reqText" rows="3" placeholder="也可以自己写"></textarea>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn ghost" onclick="closeReq()">先不发</button>
+      <button class="btn" onclick="sendReq()">发送</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="hide"></div>
-<button id="selSay" class="hide">让<span class="nm">棠也</span>念</button>
+<button id="selSay" class="hide">让<span class="nm">学习搭子</span>念</button>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $=id=>document.getElementById(id);
 const COLORS=['#a9a35a','#e8dfd0','#c9b8a6','#9fb1a3','#d9c2c0','#b7a9c9'];
 const FIELDS=['base','key','model','aiName','persona','study','about','elKey','elVoice','elModel'];
+const QUICK=['先列重点，再出5道单选题','把知识点用大白话讲明白','只出题考我，5道单选'];
 let books=JSON.parse(localStorage.getItem('books')||'[]');
 let words=JSON.parse(localStorage.getItem('words')||'[]');
 let cur=null,doc=null,chapter='',msgs=[],wIdx=0,tab='ex',busy=false,stopFlag=false,selText='';
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SPK='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a3 3 0 0 1 0 6"/><path d="M18.5 6.5a7 7 0 0 1 0 11"/></svg>';
-const N=()=>localStorage.getItem('aiName')||'棠也';
-function applyName(){document.querySelectorAll('.nm').forEach(e=>e.textContent=N());document.title=N()+'自习室';}
+const N=()=>localStorage.getItem('aiName')||'学习搭子';
+function applyName(){document.querySelectorAll('.nm').forEach(e=>e.textContent=N());}
 
 let _db=null;
 function db(){
@@ -236,7 +254,7 @@ async function clearBg(){await dbDo('pdfs','readwrite',s=>s.delete('__bg')).catc
 function show(v){['shelfView','setView','bookView','wordView','cardView'].forEach(x=>$(x).classList.toggle('hide',x!==v));window.scrollTo(0,0);}
 function openSet(){FIELDS.forEach(k=>$(k).value=localStorage.getItem(k)||'');fillTheme();show('setView');}
 function saveSet(){FIELDS.forEach(k=>localStorage.setItem(k,$(k).value.trim()));applyName();alert('保存好了');show('shelfView');}
-function backShelf(){doc=null;cur=null;drawShelf();show('shelfView');}
+function backShelf(){doc=null;cur=null;closeReq();drawShelf();show('shelfView');}
 
 function drawShelf(){
   const sh=$('shelf'); sh.innerHTML='';
@@ -289,10 +307,9 @@ async function pdfText(d,a,b){
 }
 
 function systemPrompt(){
-  const p=localStorage.getItem('persona')||'帮我复习。说话用短句和大白话，先列重点，再出几道单选题考我。';
-  const study=localStorage.getItem('study')||'';
+  const p=localStorage.getItem('persona')||'帮我复习。说话用短句和大白话。';
   const about=localStorage.getItem('about')||'';
-  return '你的名字是'+N()+'。\n'+p+(study?'\n\n复习方式：\n'+study:'')+(about?'\n\n关于用户：\n'+about:'')+'\n\n现在时间：'+new Date().toLocaleString('zh-CN',{hour12:false});
+  return '你的名字是'+N()+'。\n'+p+(about?'\n\n关于用户：\n'+about:'')+'\n\n现在时间：'+new Date().toLocaleString('zh-CN',{hour12:false});
 }
 async function openBook(id){
   cur=books.find(x=>x.id===id); if(!cur) return;
@@ -310,8 +327,26 @@ async function takeText(){
   if(!a||!b||a>b||b>doc.numPages) return alert('页码不对');
   $('tip').textContent='正在取字…';
   chapter=await pdfText(doc,a,b); cur.last=b; saveBooks();
-  $('tip').textContent='取好了，第'+a+'到'+b+'页，'+chapter.length+'个字。'+(chapter.length>40000?'有点多，建议少选几页。':'')+'点发送就连课本一起发过去。';
-  if(!$('ask').value) $('ask').value='帮我总结这几页的重点';
+  $('tip').textContent='取好了，第'+a+'到'+b+'页，'+chapter.length+'个字。'+(chapter.length>40000?'有点多，建议少选几页。':'');
+  openReq();
+}
+function openReq(){
+  $('reqText').value=(cur&&cur.req)||localStorage.getItem('study')||'';
+  const q=$('reqQuick'); q.innerHTML='';
+  QUICK.forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('reqText').value=t;};q.appendChild(b);});
+  $('reqMask').classList.remove('hide');
+}
+function closeReq(){
+  $('reqMask').classList.add('hide');
+  if(chapter) $('tip').textContent='课本文字还留着，在下面打字点发送，会一起发过去。';
+}
+function sendReq(){
+  const r=$('reqText').value.trim();
+  if(!r) return alert('写一下这次想怎么复习，或者点上面的选项');
+  cur.req=r; saveBooks();
+  $('reqMask').classList.add('hide');
+  $('ask').value=r;
+  send();
 }
 function drawChat(){
   $('chat').innerHTML='';
