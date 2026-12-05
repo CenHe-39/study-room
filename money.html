@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>小账本</title>
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--bg:#141414;--card:#1f1f1f;--btn:#c9a45c;--text:#eeeeee;--rad:14px}
+*{box-sizing:border-box}
+html,body{min-height:calc(100% + env(safe-area-inset-top))}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,"PingFang SC",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 90px}
+.top{display:flex;align-items:center;justify-content:space-between;margin:8px 0 14px}
+.top h1{font-size:24px;margin:0}
+.link{background:none;border:none;color:var(--btn);font:inherit;padding:4px;text-decoration:none}
+.card{background:var(--card);border-radius:var(--rad);padding:14px;margin-bottom:12px}
+.big{font-size:34px;font-weight:700;line-height:1.2;margin:4px 0}
+.small{font-size:13px;color:#999}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 .card{margin-bottom:12px}
+.mid{font-size:22px;font-weight:600}
+.red{color:#e5675f!important}
+.bar{height:8px;border-radius:4px;background:#333;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--btn)}
+.bar i.red{background:#e5675f}
+.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.btn{font:inherit;border:none;border-radius:10px;padding:10px 8px;background:var(--btn);color:#222}
+.btn.ghost{background:#333;color:#eee}
+input,textarea{width:100%;font:inherit;border-radius:8px;border:1px solid #3a3a3a;background:#2a2a2a;color:var(--text);padding:9px;margin:4px 0 8px}
+label{font-size:14px;color:#aaa}
+.chips{display:flex;gap:8px;margin:4px 0 8px}
+.chip{font:inherit;font-size:14px;border:1px solid #444;background:#2a2a2a;color:var(--text);border-radius:16px;padding:6px 14px}
+.chip.on{background:var(--btn);color:#222;border-color:var(--btn)}
+.day{display:flex;justify-content:space-between;font-size:13px;color:#999;margin:14px 2px 4px}
+.rec{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.rec .nt{flex:1;word-break:break-all}
+.tag{font-size:12px;border-radius:6px;padding:0 6px;background:#333;color:#bbb}
+.tag.v{background:#3a3326;color:var(--btn)}
+.amt{font-weight:600}
+.in{color:#8fc27a}
+.x{background:none;border:none;color:#777;font-size:18px;padding:0 0 0 6px}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:720px;border-radius:var(--rad) var(--rad) 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.hide{display:none!important}
+#tipBox{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>小账本</h1>
+    <div><a class="link" href="./">自习室</a><button class="link" onclick="openSet()">设置</button></div>
+  </div>
+
+  <div id="tipBox" class="card hide"><div id="tipText"></div><button class="x" onclick="$('tipBox').classList.add('hide')">×</button></div>
+  <div id="settleBox" class="card hide"></div>
+
+  <div class="card">
+    <div class="small">这期生活费还剩</div>
+    <div class="big" id="left"></div>
+    <div class="small" id="days"></div>
+    <div id="perDay" style="margin-top:4px"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="small">今天花了</div><div class="mid" id="todayOut"></div></div>
+    <div class="card"><div class="small">小金库</div><div class="mid" id="vault"></div></div>
+  </div>
+  <div class="card hide" id="limitBox">
+    <div id="limitText"></div>
+    <div class="bar"><i id="limitBar"></i></div>
+  </div>
+  <div class="btns">
+    <button class="btn" onclick="openRec('out')">记支出</button>
+    <button class="btn ghost" onclick="openRec('in')">记收入</button>
+    <button class="btn ghost" onclick="openRec('move')">存进小金库</button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<div id="recMask" class="mask hide" onclick="if(event.target===this)closeM('recMask')">
+  <div class="sheet">
+    <div style="font-weight:600;margin-bottom:8px" id="recTitle"></div>
+    <div id="wBox">
+      <label>算在哪边</label>
+      <div class="chips"><button class="chip" data-w="life">生活费</button><button class="chip" data-w="vault">小金库</button></div>
+    </div>
+    <label>金额</label><input id="rAmt" type="number" inputmode="decimal" placeholder="多少钱">
+    <label>备注（买了啥）</label><input id="rNote">
+    <label>日期</label><input id="rDate" type="date">
+    <div class="row"><button class="btn ghost" onclick="closeM('recMask')">取消</button><button class="btn" onclick="saveRec()">记下</button></div>
+  </div>
+</div>
+
+<div id="setMask" class="mask hide">
+  <div class="sheet">
+    <div style="font-weight:600;margin-bottom:8px">账本设置</div>
+    <label>每个月几号发生活费</label><input id="sDay" type="number" inputmode="numeric" placeholder="比如 25">
+    <label>每期生活费多少</label><input id="sAmt" type="number" inputmode="decimal" placeholder="比如 2000">
+    <label>每期限额（不想设就空着）</label><input id="sLimit" type="number" inputmode="decimal" placeholder="比如 1500">
+    <div id="firstBox">
+      <label>这期已经花了多少（第一次用填，没有就空着）</label><input id="sSpent" type="number" inputmode="decimal">
+      <label>小金库现在有多少（没有就空着）</label><input id="sVault" type="number" inputmode="decimal">
+    </div>
+    <div class="row"><button class="btn ghost" id="setCancel" onclick="closeM('setMask')">取消</button><button class="btn" onclick="saveSet()">保存</button></div>
+    <div id="ioBox" style="margin-top:16px">
+      <label>备份（导出会复制到剪贴板，存到备忘录；导入要把备份粘进下面的框）</label>
+      <textarea id="ioText" rows="3"></textarea>
+      <div class="row"><button class="btn ghost" onclick="exportM()">导出</button><button class="btn ghost" onclick="importM()">导入</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let M=load(),recType='out',recW='life';
+function load(){try{return Object.assign({set:null,recs:[],settles:{}},JSON.parse(localStorage.getItem('money')||'{}'));}catch(e){return {set:null,recs:[],settles:{}};}}
+function save(){try{localStorage.setItem('money',JSON.stringify(M));}catch(e){alert('存不下了，先导出备份');}}
+const yuan=c=>(c<0?'-':'')+'¥'+(Math.abs(c)/100).toFixed(2).replace(/\.00$/,'');
+const toC=v=>{const n=parseFloat(v);return isNaN(n)?0:Math.round(n*100);};
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function dk(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function today(){const d=new Date();d.setHours(0,0,0,0);return d;}
+function md(d){return (d.getMonth()+1)+'月'+d.getDate()+'日';}
+function payDate(y,m){const last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(M.set.day,last));}
+function cycleOf(d){
+  let s=payDate(d.getFullYear(),d.getMonth());
+  if(s>d) s=payDate(d.getFullYear(),d.getMonth()-1);
+  const n=payDate(s.getFullYear(),s.getMonth()+1);
+  return {s,n,sk:dk(s),nk:dk(n)};
+}
+function prevCycle(c){const d=new Date(c.s);d.setDate(d.getDate()-1);return cycleOf(d);}
+const inC=(r,c)=>r.d>=c.sk&&r.d<c.nk;
+const sum=a=>a.reduce((x,r)=>x+r.amt,0);
+function lifeLeft(c){
+  const rs=M.recs.filter(r=>inC(r,c)),p=prevCycle(c);
+  const carry=(M.settles[p.sk]&&M.settles[p.sk].carry)||0;
+  return M.set.amt+carry+sum(rs.filter(r=>r.type==='in'&&r.w==='life'))-sum(rs.filter(r=>r.type==='out'&&r.w==='life'))-sum(rs.filter(r=>r.type==='move'));
+}
+function lifeSpent(c){return sum(M.recs.filter(r=>inC(r,c)&&r.type==='out'&&r.w==='life'));}
+function vaultBal(){
+  const R=M.recs;
+  return sum(R.filter(r=>r.type==='in'&&r.w==='vault'))-sum(R.filter(r=>r.type==='out'&&r.w==='vault'))+sum(R.filter(r=>r.type==='move'))+Object.values(M.settles).reduce((a,s)=>a+(s.vault||0),0);
+}
+
+function applyTheme(){
+  try{
+    const t=JSON.parse(localStorage.getItem('theme')||'{}'),r=document.documentElement.style,day=t.mode==='day';
+    const v={bg:day?t.dbg:t.bg,card:day?t.dcard:t.card,btn:day?t.dbtn:t.btn,text:day?t.dtext:t.text};
+    Object.keys(v).forEach(k=>{if(v[k])r.setProperty('--'+k,v[k]);});
+    if(t.rad!=null) r.setProperty('--rad',t.rad+'px');
+  }catch(e){}
+}
+
+function draw(){
+  if(!M.set){openSet();return;}
+  const t=today(),tk=dk(t),c=cycleOf(t);
+  const left=lifeLeft(c),days=Math.max(1,Math.round((c.n-t)/86400000));
+  $('left').textContent=yuan(left);
+  $('left').classList.toggle('red',left<0);
+  $('days').textContent='这期是'+md(c.s)+'到'+md(new Date(c.n.getTime()-86400000))+'，离下次发钱还有'+days+'天（'+md(c.n)+'）';
+  $('perDay').innerHTML=left>0?'每天还能花 <b>'+yuan(Math.floor(left/days))+'</b>':'<span class="red">这期已经超支了</span>';
+  $('todayOut').textContent=yuan(sum(M.recs.filter(r=>r.d===tk&&r.type==='out')));
+  $('vault').textContent=yuan(vaultBal());
+
+  let tips=[];
+  if(!M.recs.some(r=>r.d===tk)) tips.push('今天还没记账哦');
+  if(M.set.limit){
+    const sp=lifeSpent(c),rem=M.set.limit-sp,hot=sp>=M.set.limit*0.9;
+    $('limitBox').classList.remove('hide');
+    $('limitText').innerHTML='这期限额 '+yuan(M.set.limit)+'，已经花了 '+yuan(sp)+'，'+(rem>=0?'还剩 <b class="'+(hot?'red':'')+'">'+yuan(rem)+'</b>':'<b class="red">超了 '+yuan(-rem)+'</b>');
+    const bar=$('limitBar');bar.style.width=Math.min(100,sp/M.set.limit*100)+'%';bar.classList.toggle('red',hot);
+    tips.push(rem>=0?'离限额还剩'+yuan(rem)+(hot?'，快到了，悠着点':''):'已经超过限额'+yuan(-rem)+'了');
+  }else $('limitBox').classList.add('hide');
+  if(!draw.shown){draw.shown=true;if(tips.length){$('tipText').textContent=tips.join('。');$('tipBox').classList.remove('hide');}}
+
+  drawSettle(c);
+  drawList(c);
+}
+
+function drawSettle(c){
+  const box=$('settleBox'),p=prevCycle(c);
+  if(!(M.set.start<c.sk)||M.settles[p.sk]){box.classList.add('hide');return;}
+  const r=lifeLeft(p);
+  box.classList.remove('hide');
+  const range=md(p.s)+'到'+md(new Date(p.n.getTime()-86400000));
+  if(r>0){
+    box.innerHTML='<div>上一期（'+range+'）生活费还剩 <b>'+yuan(r)+'</b></div>'
+      +'<label>存进小金库多少（剩下的留到这期）</label><input id="stV" type="number" inputmode="decimal" value="'+(r/100)+'">'
+      +'<div class="row"><button class="btn ghost" onclick="settle(0)">全部留到这期</button><button class="btn" onclick="settle(1)">确定</button></div>';
+  }else{
+    box.innerHTML='<div>上一期（'+range+'）'+(r<0?'超支了 <b class="red">'+yuan(-r)+'</b>':'刚好花完')+'</div>'
+      +'<div class="row" style="margin-top:8px">'+(r<0?'<button class="btn ghost" onclick="settle(2)">从这期扣掉</button>':'')+'<button class="btn" onclick="settle(3)">知道了</button></div>';
+  }
+}
+function settle(k){
+  const c=cycleOf(today()),p=prevCycle(c),r=lifeLeft(p);
+  let s={carry:0,vault:0};
+  if(k===0) s.carry=r;
+  if(k===1){const v=Math.min(Math.max(0,toC($('stV').value)),r);s.vault=v;s.carry=r-v;}
+  if(k===2) s.carry=r;
+  M.settles[p.sk]=s; save(); draw();
+}
+
+function drawList(c){
+  const rs=M.recs.filter(r=>inC(r,c)).sort((a,b)=>a.d===b.d?b.ts-a.ts:(a.d<b.d?1:-1));
+  if(!rs.length){$('list').innerHTML='<div class="small" style="text-align:center;padding:30px 0">这期还没有记录</div>';return;}
+  let h='',last='';
+  rs.forEach(r=>{
+    if(r.d!==last){
+      last=r.d;
+      const out=sum(rs.filter(x=>x.d===r.d&&x.type==='out'));
+      const d=new Date(r.d+'T00:00:00');
+      h+='<div class="day"><span>'+md(d)+'</span><span>'+(out?'花了'+yuan(out):'')+'</span></div>';
+    }
+    const tag=r.type==='move'?'<span class="tag v">生活费→小金库</span>':(r.w==='vault'?'<span class="tag v">小金库</span>':'<span class="tag">生活费</span>');
+    const amt=r.type==='out'?'<span class="amt">-'+yuan(r.amt)+'</span>':(r.type==='in'?'<span class="amt in">+'+yuan(r.amt)+'</span>':'<span class="amt">'+yuan(r.amt)+'</span>');
+    h+='<div class="rec"><span class="nt">'+(esc(r.note)||(r.type==='out'?'支出':r.type==='in'?'收入':'存钱'))+'</span>'+tag+amt+'<button class="x" onclick="delRec(\''+r.id+'\')">×</button></div>';
+  });
+  $('list').innerHTML=h;
+}
+function delRec(id){
+  const r=M.recs.find(x=>x.id===id); if(!r) return;
+  if(!confirm('删掉这笔'+yuan(r.amt)+'吗？')) return;
+  M.recs=M.recs.filter(x=>x.id!==id); save(); draw();
+}
+
+function openRec(t){
+  recType=t; recW='life';
+  $('recTitle').textContent=t==='out'?'记一笔支出':t==='in'?'记一笔收入':'从生活费存进小金库';
+  $('wBox').classList.toggle('hide',t==='move');
+  $('rAmt').value=''; $('rNote').value=''; $('rDate').value=dk(today());
+  drawChips(); $('recMask').classList.remove('hide');
+  setTimeout(()=>$('rAmt').focus(),100);
+}
+function drawChips(){document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.w===recW));}
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{recW=b.dataset.w;drawChips();});
+function saveRec(){
+  const amt=toC($('rAmt').value);
+  if(amt<=0) return alert('金额要填大于0的数');
+  const d=$('rDate').value||dk(today());
+  M.recs.push({id:'r'+Date.now()+Math.random().toString(36).slice(2,5),type:recType,w:recType==='move'?'life':recW,amt,note:$('rNote').value.trim(),d,ts:Date.now()});
+  save(); closeM('recMask'); draw();
+}
+function closeM(id){$(id).classList.add('hide');}
+
+function openSet(){
+  const first=!M.set;
+  $('firstBox').classList.toggle('hide',!first);
+  $('setCancel').classList.toggle('hide',first);
+  $('ioBox').classList.remove('hide');
+  $('sDay').value=first?25:M.set.day;
+  $('sAmt').value=first?'':M.set.amt/100;
+  $('sLimit').value=first?'':(M.set.limit?M.set.limit/100:'');
+  $('sSpent').value='';$('sVault').value='';$('ioText').value='';
+  $('setMask').classList.remove('hide');
+}
+function saveSet(){
+  const day=parseInt($('sDay').value),amt=toC($('sAmt').value),limit=toC($('sLimit').value);
+  if(!(day>=1&&day<=31)) return alert('发钱日要填1到31');
+  if(amt<=0) return alert('每期生活费要填大于0的数');
+  const tk=dk(today());
+  if(!M.set){
+    M.set={day,amt,limit,start:tk};
+    const sp=toC($('sSpent').value),v=toC($('sVault').value);
+    if(sp>0) M.recs.push({id:'r'+Date.now()+'a',type:'out',w:'life',amt:sp,note:'开始记账前这期花的',d:tk,ts:Date.now()});
+    if(v>0) M.recs.push({id:'r'+Date.now()+'b',type:'in',w:'vault',amt:v,note:'小金库原来有的',d:tk,ts:Date.now()+1});
+  }else Object.assign(M.set,{day,amt,limit});
+  save(); closeM('setMask'); draw();
+}
+function exportM(){
+  const s=JSON.stringify(M);
+  const fb=()=>{$('ioText').value=s;alert('没能自动复制，内容在框里，全选复制存到备忘录');};
+  if(navigator.clipboard) navigator.clipboard.writeText(s).then(()=>alert('复制好了，粘到备忘录存着')).catch(fb); else fb();
+}
+function importM(){
+  const t=$('ioText').value.trim();
+  if(!t) return alert('先把备份粘进框里');
+  try{
+    const d=JSON.parse(t);
+    if(!d||!Array.isArray(d.recs)) throw 0;
+    if(!confirm('导入会替换现在账本里的全部内容，确定吗？')) return;
+    M=Object.assign({set:null,recs:[],settles:{}},d); save(); closeM('setMask'); draw.shown=false; draw();
+    alert('导入好了');
+  }catch(e){alert('格式不对，要粘导出的那一整段');}
+}
+
+applyTheme(); draw();
+</script>
+</body>
+</html>
