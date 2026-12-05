@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Thane自习室</title>
 <link rel="apple-touch-icon" href="icon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-:root{--bg:#141414;--card:#1f1f1f;--btn:#c9a45c;--text:#eeeeee;--rad:14px;--bdc:transparent;--cardA:rgba(31,31,31,.6)}
+:root{--bg:#141414;--card:#1f1f1f;--btn:#c9a45c;--text:#eeeeee;--rad:14px;--bdc:transparent;--cardA:rgba(31,31,31,.6);--fs:16px;--ff:-apple-system}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,"PingFang SC",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font-size:var(--fs);line-height:1.6;font-family:var(--ff),"PingFang SC",sans-serif}
 #bgLayer{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;display:none}
 #bgLayer.on{display:block}
 #bgLayer.on::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.35)}
-.wrap{max-width:720px;margin:0 auto;padding:16px 16px 90px}
+.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 90px}
 .top{display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px}
 .top h1{font-size:24px;margin:0}
 .btn{font:inherit;border:none;border-radius:10px;padding:8px 14px;background:var(--btn);color:#222;margin:4px 0}
@@ -38,9 +39,12 @@ input,textarea,select{width:100%;font:inherit;border-radius:8px;border:1px solid
 body.st-half input,body.st-half textarea,body.st-half select,body.st-glass input,body.st-glass textarea,body.st-glass select{background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.15)}
 input[type=checkbox]{width:auto;margin:0 6px 0 0}
 input[type=color]{width:44px;height:34px;padding:0;border:none;background:none;margin:0}
-input[type=range]{padding:0;accent-color:var(--btn)}
+input[type=range]{padding:0;accent-color:var(--btn);flex:1;background:none;border:none}
 .colors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
 .colors label{display:flex;align-items:center;justify-content:space-between;background:#2a2a2a;border-radius:8px;padding:6px 10px;color:var(--text)}
+.stp{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.stp .btn{min-width:44px;padding:6px 10px}
+.stp b{min-width:28px;text-align:right;font-weight:600}
 .bgrow{display:flex;align-items:center;gap:8px;margin:2px 0}
 .bgrow span{flex:1;font-size:14px}
 .bgrow em{font-style:normal;color:#888;font-size:12px;margin-left:6px}
@@ -64,11 +68,22 @@ label{font-size:14px;color:#aaa}
 .exen{font-size:17px}
 .excn{color:#aaa;margin-top:4px}
 #selSay{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;border:none;border-radius:20px;padding:10px 20px;background:var(--btn);color:#222;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-#toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#333;color:#eee;padding:6px 12px;border-radius:8px;font-size:14px;z-index:30;max-width:90%}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:#333;color:#eee;padding:6px 12px;border-radius:8px;font-size:14px;z-index:30;max-width:90%}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .mask.hide{display:none}
 .sheet{background:var(--card);width:100%;max-width:720px;border-radius:var(--rad) var(--rad) 0 0;border:1px solid var(--bdc);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .chip{font:inherit;font-size:14px;border:1px solid #444;background:#2a2a2a;color:var(--text);border-radius:16px;padding:6px 12px;margin:2px 0}
+body.day input,body.day textarea,body.day select{background:#fff;border-color:#ddd}
+body.day.st-half input,body.day.st-half textarea,body.day.st-half select,body.day.st-glass input,body.day.st-glass textarea,body.day.st-glass select{background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.12)}
+body.day .btn.ghost{background:#e6e2da;color:#333}
+body.day .colors label{background:#f0ede6}
+body.day .chip{background:#f0ede6;border-color:#ddd}
+body.day .tabs{border-color:#e5e5e5}
+body.day #toast{background:#fff;color:#333;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+body.day .cover.add{background:#eee;border-color:#ccc}
+body.day .excn{color:#777}
+body.day .phr{color:#666}
+body.day #bgLayer.on::after{background:rgba(255,255,255,.25)}
 </style>
 </head>
 <body>
@@ -81,6 +96,7 @@ label{font-size:14px;color:#aaa}
     <div>
       <button class="link" onclick="openWords()">单词本</button>
       <button class="link" onclick="toggleEdit()" id="editBtn">编辑</button>
+      <button class="link" onclick="toggleMode()" id="modeBtn">日间</button>
       <button class="link" onclick="openSet()">设置</button>
     </div>
   </div>
@@ -99,7 +115,7 @@ label{font-size:14px;color:#aaa}
   </div>
   <div class="card">
     <label>ElevenLabs key</label><input id="elKey" type="password">
-    <label>音色ID</label><input id="elVoice">
+    <label>音色ID（要用自己账号里的音色）</label><input id="elVoice">
     <label>声音模型（空着就是 eleven_v4）</label><input id="elModel">
   </div>
   <div class="card">
@@ -112,6 +128,7 @@ label{font-size:14px;color:#aaa}
 
   <div class="card" style="margin-top:14px">
     <label>装修（改了马上生效，不用点保存）</label>
+    <div class="small" id="modeTip"></div>
     <div class="colors">
       <label>背景<input type="color" id="cBg"></label>
       <label>卡片<input type="color" id="cCard"></label>
@@ -122,13 +139,20 @@ label{font-size:14px;color:#aaa}
     <select id="cSt"><option value="def">默认</option><option value="half">半透明</option><option value="glass">液态玻璃</option></select>
     <label>书封面样式（没换图的封面）</label>
     <select id="cCv"><option value="def">默认</option><option value="half">半透明</option><option value="glass">液态玻璃</option></select>
+    <label>字号</label>
+    <div class="stp"><button class="btn ghost" onclick="stepT('cFs',-1)">A-</button><input type="range" id="cFs" min="12" max="24" step="1"><button class="btn ghost" onclick="stepT('cFs',1)">A+</button><b id="vFs"></b></div>
     <label>圆角大小</label>
-    <input type="range" id="cRad" min="0" max="28" step="1">
+    <div class="stp"><button class="btn ghost" onclick="stepT('cRad',-1)">−</button><input type="range" id="cRad" min="0" max="28" step="1"><button class="btn ghost" onclick="stepT('cRad',1)">+</button><b id="vRad"></b></div>
     <div class="colors">
       <label>边框颜色<input type="color" id="cBd"></label>
       <label style="justify-content:flex-start"><input type="checkbox" id="cBdOn">显示边框</label>
     </div>
     <button class="btn ghost" onclick="resetTheme()">恢复默认样式</button>
+  </div>
+
+  <div class="card">
+    <label>字体（ttf、otf、woff，中文字体大，第一次要等一会儿）</label>
+    <div class="bgrow"><span>现在用的<em id="fontName">手机自带</em></span><button class="btn ghost" onclick="$('fontFile').click()">选字体文件</button><button class="btn ghost" onclick="clearFont()">去掉</button></div>
   </div>
 
   <div class="card">
@@ -232,6 +256,7 @@ label{font-size:14px;color:#aaa}
 
 <input type="file" id="bgFile" accept="image/*" class="hide">
 <input type="file" id="coverFile" accept="image/*" class="hide">
+<input type="file" id="fontFile" class="hide">
 <div id="toast" class="hide"></div>
 <button id="selSay" class="hide">让<span class="nm">学习搭子</span>念</button>
 
@@ -244,7 +269,7 @@ const QUICK=['先列重点，再出5道单选题','把知识点用大白话讲�
 let books=JSON.parse(localStorage.getItem('books')||'[]');
 let words=JSON.parse(localStorage.getItem('words')||'[]');
 let cur=null,doc=null,chapter='',msgs=[],wIdx=0,tab='ex',busy=false,stopFlag=false,selText='';
-let curView='shelfView',bgKey='all',cvId=null;
+let curView='shelfView',bgKey='all',cvId=null,userFF=null;
 const bgURL={},coverURL={};
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SPK='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a3 3 0 0 1 0 6"/><path d="M18.5 6.5a7 7 0 0 1 0 11"/></svg>';
@@ -294,34 +319,73 @@ function hexA(h,a){
   return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')';
 }
 
-const THEME_DEF={bg:'#141414',card:'#1f1f1f',btn:'#c9a45c',text:'#eeeeee',rad:14,bd:'#555555',bdOn:false,st:'def',cv:'def'};
-const TK={cBg:'bg',cCard:'card',cBtn:'btn',cText:'text',cRad:'rad',cBd:'bd',cBdOn:'bdOn',cSt:'st',cCv:'cv'};
+const THEME_DEF={bg:'#141414',card:'#1f1f1f',btn:'#c9a45c',text:'#eeeeee',dbg:'#f6f3ee',dcard:'#ffffff',dbtn:'#c9a45c',dtext:'#222222',rad:14,fs:16,bd:'#555555',bdOn:false,st:'def',cv:'def',mode:'night'};
+const TK={cBg:'bg',cCard:'card',cBtn:'btn',cText:'text',cRad:'rad',cFs:'fs',cBd:'bd',cBdOn:'bdOn',cSt:'st',cCv:'cv'};
+const DAYK={bg:'dbg',card:'dcard',btn:'dbtn',text:'dtext'};
+function tkey(id,t){const k=TK[id];return (t.mode==='day'&&DAYK[k])||k;}
 function theme(){let t={};try{t=JSON.parse(localStorage.getItem('theme')||'{}');}catch(e){}return Object.assign({},THEME_DEF,t);}
+function saveTheme(t){localStorage.setItem('theme',JSON.stringify(t));}
 function applyTheme(){
-  const t=theme(),r=document.documentElement.style;
-  r.setProperty('--bg',t.bg);r.setProperty('--card',t.card);r.setProperty('--btn',t.btn);r.setProperty('--text',t.text);
+  const t=theme(),r=document.documentElement.style,day=t.mode==='day';
+  const bg=day?t.dbg:t.bg,card=day?t.dcard:t.card,btn=day?t.dbtn:t.btn,text=day?t.dtext:t.text;
+  r.setProperty('--bg',bg);r.setProperty('--card',card);r.setProperty('--btn',btn);r.setProperty('--text',text);
   r.setProperty('--rad',t.rad+'px');
-  r.setProperty('--cardA',hexA(t.card,.6));
-  r.setProperty('--bdc',t.bdOn?t.bd:(t.st==='glass'?'rgba(255,255,255,.22)':'transparent'));
+  r.setProperty('--fs',t.fs+'px');
+  r.setProperty('--cardA',hexA(card,.6));
+  r.setProperty('--bdc',t.bdOn?t.bd:(t.st==='glass'?(day?'rgba(0,0,0,.1)':'rgba(255,255,255,.22)'):'transparent'));
   document.body.classList.toggle('st-half',t.st==='half');
   document.body.classList.toggle('st-glass',t.st==='glass');
+  document.body.classList.toggle('day',day);
+  $('modeBtn').textContent=day?'夜间':'日间';
+  $('modeTip').textContent='现在改的是'+(day?'日间':'夜间')+'的颜色';
+  $('vFs').textContent=t.fs;$('vRad').textContent=t.rad;
 }
 function fillTheme(){
   const t=theme();
-  Object.keys(TK).forEach(id=>{const el=$(id);if(el.type==='checkbox')el.checked=!!t[TK[id]];else el.value=t[TK[id]];});
+  Object.keys(TK).forEach(id=>{const el=$(id);if(el.type==='checkbox')el.checked=!!t[TK[id]];else el.value=t[tkey(id,t)];});
 }
 Object.keys(TK).forEach(id=>{
   const el=$(id);
   const h=()=>{
     const t=theme();
-    t[TK[id]]=el.type==='checkbox'?el.checked:(el.type==='range'?+el.value:el.value);
-    localStorage.setItem('theme',JSON.stringify(t));
-    applyTheme();
+    t[tkey(id,t)]=el.type==='checkbox'?el.checked:(el.type==='range'?+el.value:el.value);
+    saveTheme(t); applyTheme();
     if(id==='cCv') drawShelf();
   };
   el.addEventListener('input',h); el.addEventListener('change',h);
 });
-function resetTheme(){if(!confirm('颜色和样式都恢复成默认的吗？背景图不会动。'))return;localStorage.removeItem('theme');applyTheme();fillTheme();drawShelf();}
+function stepT(id,d){const el=$(id);el.value=Math.min(+el.max,Math.max(+el.min,+el.value+d));el.dispatchEvent(new Event('input'));}
+function toggleMode(){const t=theme();t.mode=t.mode==='day'?'night':'day';saveTheme(t);applyTheme();fillTheme();drawShelf();}
+function resetTheme(){if(!confirm('颜色、字号和样式都恢复成默认的吗？背景图和字体不会动。'))return;const m=theme().mode;saveTheme({mode:m});applyTheme();fillTheme();drawShelf();}
+
+async function useFont(buf,name){
+  const f=new FontFace('UserFont',buf);
+  await f.load();
+  if(userFF) document.fonts.delete(userFF);
+  document.fonts.add(f); userFF=f;
+  document.documentElement.style.setProperty('--ff','"UserFont"');
+  $('fontName').textContent=name||'已换';
+}
+async function loadFont(){
+  try{const v=await dbDo('pdfs','readonly',s=>s.get('__font'));if(v&&v.b)await useFont(v.b,v.n);}catch(e){}
+}
+$('fontFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  if(f.size>40*1024*1024&&!confirm('这个字体有'+Math.round(f.size/1048576)+'M，很大，可能会卡，还要用吗？')) return;
+  try{
+    toast('正在加载字体…');
+    const buf=await f.arrayBuffer();
+    await useFont(buf,f.name);
+    await dbDo('pdfs','readwrite',s=>s.put({b:buf,n:f.name},'__font'));
+    toast('');
+  }catch(err){toast('');alert('这个文件用不了，要ttf、otf或woff格式的字体');}
+};
+async function clearFont(){
+  await dbDo('pdfs','readwrite',s=>s.delete('__font')).catch(()=>{});
+  if(userFF){document.fonts.delete(userFF);userFF=null;}
+  document.documentElement.style.setProperty('--ff','-apple-system');
+  $('fontName').textContent='手机自带';
+}
 
 const BGK=k=>k==='all'?'__bg':'__bg_'+k;
 const PAGEBG={shelfView:'shelf',setView:'all',bookView:'book',wordView:'word',cardView:'word'};
@@ -534,9 +598,40 @@ function silent(){
   return SILENT;
 }
 function sysSay(t){
-  if(!window.speechSynthesis) return alert('这个浏览器不能朗读，换Safari试试');
+  if(!window.speechSynthesis) return alert('这个浏览器不能用手机发音，换Safari或Chrome试试');
   speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t);
   u.lang=/[\u4e00-\u9fa5]/.test(t)?'zh-CN':'en-US'; u.rate=0.9; speechSynthesis.speak(u);
+}
+function elHint(msg,status){
+  const m=String(msg||'').toLowerCase();
+  if(/voice/.test(m)&&/not.?found|does not exist|invalid/.test(m)) return '音色ID不对，要用自己账号里的音色';
+  if(/permission/.test(m)) return 'key没开"文本转语音"权限';
+  if(/quota|credit|character/.test(m)) return '积分不够了';
+  if(/api.?key|unauthorized/.test(m)||status===401) return 'key填错了';
+  return msg||('状态码'+status);
+}
+function readErr(buf){
+  try{
+    const j=JSON.parse(new TextDecoder().decode(buf));
+    const d=j.detail;
+    if(typeof d==='string') return d;
+    if(d) return d.message||d.status||JSON.stringify(d);
+    return j.message||'';
+  }catch(e){return '';}
+}
+function toDataURL(buf){
+  return new Promise((ok,bad)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>bad(fr.error);fr.readAsDataURL(new Blob([buf],{type:'audio/mpeg'}));});
+}
+async function playBuf(buf){
+  try{
+    player.src=URL.createObjectURL(new Blob([buf],{type:'audio/mpeg'}));
+    await player.play();
+  }catch(e){
+    if(e.name==='NotAllowedError') throw new Error('浏览器不让自动放，再点一下喇叭');
+    player.src=await toDataURL(buf);
+    try{await player.play();}
+    catch(e2){throw new Error('这个浏览器放不了声音，换Chrome或Safari试试');}
+  }
 }
 async function speak(t){
   t=String(t||'').trim(); if(!t) return;
@@ -546,22 +641,28 @@ async function speak(t){
   if(t.length>300&&!confirm('这段有'+t.length+'个字，念一次大约扣'+t.length+'积分，确定吗？')) return;
   player.src=silent(); player.play().catch(()=>{});
   const ck=m+'|'+v+'|'+t;
+  let fresh=false;
   try{
-    let buf=await dbDo('audio','readonly',s=>s.get(ck));
+    let buf=await dbDo('audio','readonly',s=>s.get(ck)).catch(()=>null);
+    if(buf&&buf.byteLength<500){dbDo('audio','readwrite',s=>s.delete(ck)).catch(()=>{});buf=null;}
     if(!buf){
       toast(N()+'在念…');
       const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(v)+'?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':k,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text:t,model_id:m})});
-      if(!r.ok){
-        let msg='状态码'+r.status;
-        try{const j=await r.json();if(j.detail)msg=j.detail.message||j.detail.status||JSON.stringify(j.detail);}catch(e){}
-        throw new Error(msg);
-      }
-      buf=await r.arrayBuffer();
-      dbDo('audio','readwrite',s=>s.put(buf,ck)).catch(()=>{});
+      const got=await r.arrayBuffer();
+      const ct=r.headers.get('content-type')||'';
+      if(!r.ok||/json|text|html/.test(ct)||got.byteLength<500) throw new Error('ElevenLabs没给声音：'+elHint(readErr(got),r.status));
+      buf=got; fresh=true;
     }
-    player.src=URL.createObjectURL(new Blob([buf],{type:'audio/mpeg'}));
-    await player.play(); toast('');
-  }catch(err){toast('念不了：'+err.message+'。可以先关掉"用'+N()+'的声音"，用手机发音');setTimeout(()=>toast(''),6000);}
+    try{await playBuf(buf);}
+    catch(e){if(!fresh)dbDo('audio','readwrite',s=>s.delete(ck)).catch(()=>{});throw e;}
+    if(fresh) dbDo('audio','readwrite',s=>s.put(buf,ck)).catch(()=>{});
+    toast('');
+  }catch(err){
+    let msg=err.message;
+    if(/failed to fetch|load failed|network/i.test(msg)) msg='连不上ElevenLabs，看看网';
+    toast('念不了：'+msg+'。也可以先关掉"用'+N()+'的声音"，用手机发音');
+    setTimeout(()=>toast(''),7000);
+  }
 }
 document.addEventListener('selectionchange',()=>{
   const s=String(window.getSelection()||'').trim();
@@ -686,7 +787,7 @@ function importWords(){
   }catch(e){alert('内容格式不对，要粘导出的那一整段');}
 }
 
-applyTheme(); applyName(); drawShelf(); loadBgs(); loadCovers();
+applyTheme(); applyName(); drawShelf(); loadBgs(); loadCovers(); loadFont();
 </script>
 </body>
 </html>
