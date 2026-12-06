@@ -14,6 +14,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"PingFang SC",sans-serif}
 #wall{position:fixed;top:0;left:0;width:100%;height:calc(100% + env(safe-area-inset-top));background:radial-gradient(circle at 75% 15%,rgba(201,164,92,.14),transparent 55%),var(--bg);background-size:cover;background-position:center}
 #home{position:relative;height:100%;padding:calc(18px + env(safe-area-inset-top)) 20px 40px;overflow:auto}
+#safeProbe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden;pointer-events:none}
 .widget{border-radius:22px;padding:18px 20px;background:rgba(30,30,30,.45);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.08);color:#fff}
 .wt{font-size:52px;font-weight:300;line-height:1.05}
 .wd{font-size:15px;opacity:.85;margin-top:4px}
@@ -33,7 +34,7 @@ body.editing #doneBtn{display:block}
 body.day .widget{background:rgba(255,255,255,.55);color:#222;border-color:rgba(0,0,0,.06)}
 body.day .wn{color:#9a8150}
 body.day:not(.haswall) .lb{color:var(--text);text-shadow:none}
-#appBox{position:fixed;inset:0;z-index:40;background:var(--bg);padding-top:env(safe-area-inset-top);display:none}
+#appBox{position:fixed;inset:0;z-index:40;background:var(--bg);display:none}
 #appBox.on{display:block}
 #appBox iframe{border:0;width:100%;height:100%;display:block;background:var(--bg)}
 #homeBtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:41;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(40,40,40,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#eee;display:none;align-items:center;justify-content:center;padding:0}
@@ -54,6 +55,7 @@ label{font-size:14px;color:#aaa}
 </head>
 <body>
 <div id="wall"></div>
+<div id="safeProbe"></div>
 <div id="home">
   <div class="widget">
     <div class="wt" id="wTime"></div>
@@ -248,6 +250,18 @@ function endDrag(){
   drag.gh.remove();drag.app.classList.remove('ph');
   H.order=[...grid.children].map(x=>x.dataset.id);saveH();drag=null;
 }
+
+function safeTop(){return parseFloat(getComputedStyle($('safeProbe')).paddingTop)||0;}
+function fixTop(){
+  try{
+    const d=$('frame').contentDocument;if(!d||!d.head)return;
+    const st=safeTop();
+    let s=d.getElementById('__safe');
+    if(!s){s=d.createElement('style');s.id='__safe';d.head.appendChild(s);}
+    s.textContent='.wrap{padding-top:'+(16+st)+'px!important}#toast{top:'+(12+st)+'px!important}';
+  }catch(e){}
+}
+$('frame').addEventListener('load',fixTop);
 
 function openApp(id){
   if(id==='set') return openSet();
