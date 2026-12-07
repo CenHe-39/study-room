@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Thane">
+<title>Thane</title>
+<link rel="apple-touch-icon" href="icon.png.jpg">
+<style>
+:root{--bg:#141414;--card:#1f1f1f;--btn:#c9a45c;--text:#eeeeee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:calc(100% + env(safe-area-inset-top));overflow:hidden;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"PingFang SC",sans-serif}
+#wall{position:fixed;top:0;left:0;width:100%;height:max(100lvh,calc(100% + env(safe-area-inset-top)));background:radial-gradient(circle at 75% 15%,rgba(201,164,92,.14),transparent 55%),var(--bg);background-size:cover;background-position:center}
+#home{position:relative;height:100%;padding:calc(14px + env(safe-area-inset-top)) 18px 140px;overflow:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wgs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wg{aspect-ratio:1/1;border-radius:22px;padding:14px 16px;background:rgba(28,28,28,.55);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);color:#fff;display:flex;flex-direction:column;overflow:hidden}
+.wgl{font-size:12px;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);margin-top:5px}
+.wx1{font-size:15px;font-weight:600}
+.wx2{font-size:46px;font-weight:300;line-height:1.05}
+.wx3{margin-top:auto;font-size:13px;line-height:1.35}
+.dt1{display:flex;align-items:center;gap:8px}
+.dt1 b{font-size:42px;font-weight:400;line-height:1}
+.dt1 span{color:#e5675f;font-size:14px;line-height:1.15;border-left:1px solid rgba(255,255,255,.2);padding-left:7px}
+.dt2{margin-top:auto;font-size:13px;color:#aaa}
+.dt3{font-size:17px;color:var(--btn);font-weight:600;border-left:3px solid var(--btn);padding-left:7px;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 6px;margin-top:24px;min-height:90px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ic{width:62px;height:62px;border-radius:15px;background-color:#262626;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.35);color:var(--btn);border:1px solid rgba(255,255,255,.06)}
+.ic svg{width:32px;height:32px}
+.lb{font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dock{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));min-height:92px;border-radius:30px;background:rgba(40,40,40,.45);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:12px 6px}
+#dock .lb{display:none}
+body.editing .ic{animation:wig .25s infinite alternate}
+@keyframes wig{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+body.editing #home,body.editing #dock{touch-action:none}
+.app.ph{opacity:.25}
+#ghost{position:fixed;z-index:50;pointer-events:none;transform:scale(1.12);margin:0}
+#doneBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:16px;z-index:30;border:none;border-radius:16px;padding:5px 16px;background:rgba(255,255,255,.85);color:#222;font:inherit;font-size:15px;display:none}
+body.editing #doneBtn{display:block}
+body.day .wg{background:rgba(255,255,255,.6);color:#222;border-color:rgba(0,0,0,.06)}
+body.day #dock{background:rgba(255,255,255,.45)}
+body.day:not(.haswall) .lb,body.day:not(.haswall) .wgl{color:var(--text);text-shadow:none}
+
+#appBox{position:fixed;top:0;left:0;width:100%;height:max(100lvh,calc(100% + env(safe-area-inset-top)));z-index:40;background:var(--bg);padding-top:env(safe-area-inset-top);display:none}
+#appBox.on{display:block}
+#appBox iframe{border:0;width:100%;height:100%;display:block;background:var(--bg)}
+
+#at{position:fixed;z-index:80;width:52px;height:52px;border-radius:16px;background:rgba(30,30,30,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);display:none;align-items:center;justify-content:center;touch-action:none}
+#at i{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 0 5px rgba(255,255,255,.18)}
+
+#setView{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+#setView.on{display:block}
+.pn{display:none}.pn.on{display:block}
+.pt{font-size:32px;font-weight:700;margin:6px 4px 16px}
+.back{background:none;border:none;color:var(--btn);font:inherit;font-size:17px;padding:4px 0;margin-bottom:4px}
+.grp{background:var(--card);border-radius:12px;margin-bottom:22px;overflow:hidden}
+.it{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;border-bottom:1px solid rgba(128,128,128,.18)}
+.it:last-child{border:none}
+.it .n{flex:1}
+.it .v{color:#888;font-size:15px}
+.it .ar{color:#666;font-size:20px}
+.sq
