@@ -48,3 +48,10 @@ document.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{prefs.bg=s.dataset.bg
 
 /* 今日阅读时间：看书页开着、屏幕亮着才算 */
 setInterval(()=>{if(cur&&document.visibilityState==='visible'){const k=today();times[k]=(times[k]||0)+10;SV('reader-time',times)}},10000);
+
+/* 在小桌面里打开时：桌面已经给状态栏留了位置，这里不再重复留；底栏文字往上抬一点 */
+if(self!==top){
+  const s=document.createElement('style');
+  s.textContent='.page{padding-top:4px!important}#rtext{padding-top:28px!important}.bar.top{padding-top:6px!important}#menu{top:50px!important}nav.tabbar{padding-bottom:30px!important}';
+  document.head.appendChild(s);
+}
