@@ -11,12 +11,8 @@
 <style>
 :root{--bg:#141414;--card:#1f1f1f;--btn:#c9a45c;--text:#eeeeee}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"PingFang SC",sans-serif}
+html,body{margin:0;height:calc(100% + env(safe-area-inset-top));overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"PingFang SC",sans-serif}
 .full{position:fixed;top:0;left:0;width:100%;height:calc(100% + env(safe-area-inset-top))}
-@media (display-mode:standalone){
-  html,body{height:100vh}
-  .full{height:100vh}
-}
 #wall{background:radial-gradient(circle at 75% 15%,rgba(201,164,92,.14),transparent 55%),var(--bg);background-size:cover;background-position:center}
 #home{position:absolute;inset:0;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 18px 140px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wgs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
