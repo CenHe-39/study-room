@@ -5,10 +5,11 @@ const L='fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="ro
 const SVG={
   study:'<svg viewBox="0 0 24 24" '+L+'><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M9 7.5h6"/></svg>',
   money:'<svg viewBox="0 0 24 24" '+L+'><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/></svg>',
+  reader:'<svg viewBox="0 0 24 24" '+L+'><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>',
   set:'<svg viewBox="0 0 24 24" '+L+'><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg>'
 };
-const APPS=[{id:'study',name:'自习室',url:'study.html'},{id:'money',name:'小账本',url:'money.html'},{id:'set',name:'设置'}];
-const DEF={grid:['study','money'],dock:['set']};
+const APPS=[{id:'study',name:'自习室',url:'study.html'},{id:'money',name:'小账本',url:'money.html'},{id:'reader',name:'阅读室',url:'reader.html'},{id:'set',name:'设置'}];
+const DEF={grid:['study','money','reader'],dock:['set']};
 const imgURL={};
 let H=loadH(),editing=false,pd=null,lp=null,drag=null,cur=null;
 
@@ -185,7 +186,7 @@ function fixFrame(){
     const d=$('frame').contentDocument;if(!d||!d.head)return;
     let s=d.getElementById('__desk');
     if(!s){s=d.createElement('style');s.id='__desk';d.head.appendChild(s);}
-    s.textContent='html,body{min-height:100%!important}.wrap{padding-top:12px!important}#toast{top:12px!important}';
+    s.textContent='html,body{min-height:100%!important}.wrap{padding-top:12px!important}#toast{top:12px!important}.tabbar{padding-bottom:26px!important}';
   }catch(e){}
 }
 $('frame').addEventListener('load',fixFrame);
