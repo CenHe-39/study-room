@@ -121,7 +121,7 @@ async function readEpub(f){
 function tab(n){tabNow=n;['now','lib','find'].forEach(x=>{$('#p-'+x).classList.toggle('hide',x!==n);$('#t-'+x).classList.toggle('on',x===n)});if(n!=='lib'){selMode=false;selected.clear()}$('#menu').classList.add('hide');render()}
 function render(){renderNow();renderLib();renderFind()}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-const ARC='M16 228V150A134 134 0 0 1 284 150V228';
+const ARC='M6 152A144 144 0 0 1 294 152';
 function renderNow(){
   const sec=times[today()]||0,p=Math.min(100,sec/60/prefs.goal*100);
   const rec=books.filter(b=>b.last).sort((a,b)=>b.last-a.last);
@@ -129,8 +129,8 @@ function renderNow(){
   if(!rec.length)h+=`<div class="emptycard"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="5" height="18" rx="1"/><rect x="9.5" y="3" width="5" height="20" rx="1"/><path d="M16.4 6.6l4-1.1 4.3 15.9-4 1.1z"/></svg><span>你没有正在阅读的图书。去书库点右上角的 ··· 导入 txt、PDF 或 EPUB 吧。</span></div>`;
   else h+=`<div class="sech" id="toLib">之前读过 ${chev(9,16)}</div><div class="hrow">${rec.slice(0,10).map(b=>`<div class="book hcard" data-id="${b.id}">${cover(b)}<div class="hci"><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author)}</div><div class="p">${b.type} · ${pct(b)}%</div></div>${dots}</div>`).join('')}</div>`;
   h+=`<div class="goal"><h3>阅读目标</h3><div class="gs">找一本好书，设定一个目标，养成每天阅读的习惯。</div>
-  <div class="arcw"><svg viewBox="0 0 300 236"><path class="abg" pathLength="100" d="${ARC}"/><path class="afg" pathLength="100" d="${ARC}" stroke-dasharray="${p} 100" style="opacity:${p>0?1:0}"/></svg>
-  <div class="atext"><div class="l1">今日阅读进度</div><div class="l2">${fmt(sec)}</div><div class="l3" id="goalSet">（目标 ${prefs.goal} 分钟）${chev(7,12)}</div></div></div></div>`;
+  <div class="arcw"><svg viewBox="0 0 300 158"><path class="abg" pathLength="100" d="${ARC}"/><path class="afg" pathLength="100" d="${ARC}" stroke-dasharray="${p} 100" style="opacity:${p>0?1:0}"/></svg>
+  <div class="atext"><div class="l1">今日阅读进度</div><div class="l2">${fmt(sec)}</div><div class="l3"><span id="goalSet">（目标 ${prefs.goal} 分钟）${chev(7,12)}</span></div></div></div></div>`;
   $('#nowBox').innerHTML=h;
 }
 function bookItem(b){
