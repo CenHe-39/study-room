@@ -27,6 +27,13 @@ h1{font-size:34px;font-weight:700;margin:2px 0 14px;letter-spacing:.3px}
 .tabbar svg{display:block;margin:0 auto 2px;width:28px;height:28px}
 .tabbar button.on{color:#fff}
 
+/* 主屏幕版：按整块屏幕的真实高度排，底栏贴到最底 */
+@media (display-mode:standalone){
+  html,body{height:100vh}
+  .page,#reader{bottom:auto;height:100vh}
+  .tabbar{bottom:auto;top:100vh;transform:translateY(-100%)}
+}
+
 /* 封面 */
 .cover{aspect-ratio:2/3;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:#f3e6c8;font-size:17px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5);overflow:hidden;word-break:break-all;line-height:1.4}
 .book{position:relative}
@@ -207,7 +214,14 @@ h1{font-size:34px;font-weight:700;margin:2px 0 14px;letter-spacing:.3px}
   <div class="sheet hide" id="toc"></div>
 </div>
 
-<script src="reader.js?v=6"></script>
-<script src="reader-view.js?v=6"></script>
+<script src="reader.js?v=7"></script>
+<script src="reader-view.js?v=7"></script>
+<script>
+/* 在小桌面里打开时，左上角返回键直接回桌面 */
+document.querySelectorAll('.home').forEach(b=>b.onclick=()=>{
+  if(self!==top){try{parent.closeApp();return}catch(e){}}
+  history.length>1?history.back():location.href='index-new.html';
+});
+</script>
 </body>
 </html>
