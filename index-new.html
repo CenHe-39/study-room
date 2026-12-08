@@ -8,11 +8,16 @@
 <meta name="apple-mobile-web-app-title" content="Thane">
 <title>Thane</title>
 <link rel="apple-touch-icon" href="icon.png.jpg">
+<script>
+/* 直接读手机屏幕真实高度，主屏幕版和Safari版都按这个排 */
+function setH(){var h=navigator.standalone?screen.height:innerHeight;document.documentElement.style.setProperty('--H',h+'px');}
+setH();addEventListener('resize',setH);addEventListener('orientationchange',function(){setTimeout(setH,300)});
+</script>
 <style>
 :root{--bg:#141414;--card:#1f1f1f;--btn:#c9a45c;--text:#eeeeee}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:calc(100% + env(safe-area-inset-top));overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"PingFang SC",sans-serif}
-.full{position:fixed;top:0;left:0;width:100%;height:calc(100% + env(safe-area-inset-top))}
+html,body{margin:0;height:var(--H,100%);overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"PingFang SC",sans-serif}
+.full{position:fixed;top:0;left:0;width:100%;height:var(--H,100%)}
 #wall{background:radial-gradient(circle at 75% 15%,rgba(201,164,92,.14),transparent 55%),var(--bg);background-size:cover;background-position:center}
 #home{position:absolute;inset:0;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 18px 140px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wgs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -44,7 +49,7 @@ body.day #dock{background:rgba(255,255,255,.45)}
 body.day:not(.haswall) .lb,body.day:not(.haswall) .wgl{color:var(--text);text-shadow:none}
 #appBox{z-index:40;background:var(--bg);padding-top:env(safe-area-inset-top);display:none}
 #appBox.on{display:block}
-#appBox iframe{border:0;width:100%;height:100%;display:block;background:var(--bg)}
+#appBox iframe{border:0;width:100%;height:100%;display:block;background:transparent}
 #at{position:fixed;z-index:80;width:52px;height:52px;border-radius:16px;background:rgba(30,30,30,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);display:none;align-items:center;justify-content:center;touch-action:none}
 #at i{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 0 5px rgba(255,255,255,.18)}
 #setView{z-index:60;background:var(--bg);display:none;overflow:auto;padding:calc(8px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
@@ -156,5 +161,11 @@ body.day .mini{background:#e6e2da;color:#333}
 <input type="file" id="avFile" accept="image/*" class="hide">
 <div id="toast" class="hide"></div>
 <script src="desk.js?v=2"></script>
+<script>
+/* 打开软件时，顶部状态栏那一条换成这个软件自己的底色 */
+var APPBG={reader:'#000'};
+var _openApp=openApp;
+openApp=function(id){_openApp(id);$('appBox').style.background=APPBG[id]||'';};
+</script>
 </body>
 </html>
