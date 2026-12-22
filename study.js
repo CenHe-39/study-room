@@ -488,3 +488,22 @@ function importWords(){
 }
 
 applyTheme(); applyName(); drawShelf(); loadBgs(); loadCovers(); loadFont();
+
+/* ===== key框的小眼睛 ===== */
+(function(){
+  var EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var SHUT='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+  document.querySelectorAll('input.pw').forEach(function(inp){
+    var w=document.createElement('div');
+    w.style.position='relative';
+    inp.parentNode.insertBefore(w,inp);
+    w.appendChild(inp);
+    inp.style.paddingRight='42px';
+    var b=document.createElement('button');
+    b.type='button';
+    b.innerHTML=SHUT;
+    b.style.cssText='position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:#888;padding:6px;line-height:0';
+    b.onclick=function(){var on=inp.classList.toggle('pw');b.innerHTML=on?SHUT:EYE;};
+    w.appendChild(b);
+  });
+})();
